@@ -21,11 +21,20 @@
 //Spacing for release maker not trow errors from jshint
 var version = {
     VersionBase: '3.0',
-    publishVersionCode: 409, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
-    ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/409/SmarterPurpleTV_3_0_409.apk',
-    WebVersion: 'December 05 2026',
-    WebTag: 821, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+    publishVersionCode: 410, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
+    ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/410/SmarterPurpleTV_3_0_410.apk',
+    WebVersion: 'December 08 2026',
+    WebTag: 822, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
     changelog: [
+        {
+            title: 'December 08 2026 (Web 822 / APK 410)',
+            changes: [
+                'Improvement: Block ads now notices that an ad of another session is over as soon as the stream is back behind it, up to about 30 seconds sooner. The return from 360p or from a signed-out stream comes earlier, and a channel opened right after its ad no longer searches for another session',
+                'APK: fixed the last seconds of some ads being taken for the stream at the end of a break, which could repeat part of the stream and then skip ahead',
+                'New: German translation (thanks xxxblueberry), updated Ukrainian translation (thanks btncua)',
+                'Needs APK 410 for the fix at the end of a break, older APKs get the rest'
+            ]
+        },
         {
             title: 'December 05 2026 (Web 821 / APK 409)',
             changes: [

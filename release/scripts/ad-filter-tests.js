@@ -401,6 +401,37 @@ function startMainProbe(s, result) {
     checkEqual(s.PlayHLS_AdCheckOrRetry(noVariants, 'chk2', '1', 'chan', '9', 'testCallback'), false, 'no variants: caller proceeds');
 })();
 
+//A finished ad stays at the head of the playlist for a while: the session counts as ad free once
+//enough live segments follow Twitch's live marker
+(function () {
+    const s = makeSandbox();
+    const stitched = '#EXT-X-DATERANGE:ID="stitched-ad-1",CLASS="twitch-stitched-ad",DURATION=30.2\n';
+    const source = value => '#EXT-X-DATERANGE:ID="source-1",CLASS="twitch-stream-source",X-TV-TWITCH-STREAM-SOURCE="' + value + '"\n';
+    const segment = (title, count) => ('#EXTINF:2.000,' + title + '\nhttps://host/s.ts\n').repeat(count);
+    const ad = stitched + source('DCM|1') + segment('DCM|1', 3);
+    const ended = ad + source('live');
+
+    checkEqual(s.PlayHLS_AdIsOver(ended + segment('live', 1)), false, 'one live segment behind the ad is not enough');
+    checkEqual(s.PlayHLS_AdIsOver(ended + segment('live', 2)), true, 'two live segments behind the ad end it');
+    checkEqual(s.PlayHLS_AdIsOver(ad + segment('live', 2)), false, 'no live marker, the ad is not over');
+    checkEqual(s.PlayHLS_AdIsOver(source('live') + segment('live', 14) + stitched + source('DCM|1')), false, 'an ad declared behind the live is about to start');
+    checkEqual(s.PlayHLS_AdIsOver(ended + segment('live', 5) + ad), false, 'the next ad of a break is not over');
+    checkEqual(s.PlayHLS_AdIsOver('#EXT-X-CUE-OUT:30\n' + ended + segment('live', 5)), false, 'a cue bracket always counts as ads');
+
+    s.PlayHLS_AdApkHasShield = () => true;
+    s.Settings_Obj_default = () => 1;
+    checkEqual(s.PlayHLS_AdIsOver(ended + segment('live', 3)), false, 'the ad shield starts past three live segments');
+    checkEqual(s.PlayHLS_AdIsOver(ended + segment('live', 4)), true, 'four are enough for the ad shield');
+
+    //Through the probe: the session is played instead of rotating the player type
+    const p = makeSandbox();
+    const one = JSON.stringify({status: 200, responseText: '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nhttps://host/over.m3u8\n'});
+    p.PlayHLS_AdCheckOrRetry(one, 'chkOver', '1', 'chan', '9', 'testCallback');
+    const args = p.lastCall.args;
+    p[args[5]](JSON.stringify({status: 200, responseText: '#EXTM3U\n' + ended + segment('live', 2)}), ...args.slice(6, 13));
+    checkEqual(p.finished, one, 'a session whose ad is over is handed to playback');
+})();
+
 //A pure SCTE-35 pod (CUE-OUT bracket without any 'stitched' DATERANGE) counts as ads: the
 //probe must rotate the player type instead of passing the playlist through as clean
 (function () {

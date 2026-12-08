@@ -671,6 +671,42 @@ function PlayHLS_AdCheckOrRetry(result, checkResult, check_1, check_3, check_5, 
     return true;
 }
 
+//Whether the ads of a media playlist are over: Twitch keeps a finished ad and its markers at the
+//head of the playlist for about 30 seconds while live content queues up behind it. The apk filter
+//strips them, so the session is as good as an ad free one once enough live segments follow
+//Twitch's live marker. A new player needs two to start on, with "Buffer through ads" it starts
+//6.5 seconds into the window (AD_SHIELD_START_MS) and needs four. Cue brackets have no such
+//marker, those always count as ads
+function PlayHLS_AdIsOver(playlist) {
+    if (Main_A_includes_B(playlist, '#EXT-X-CUE-OUT')) return false;
+
+    var lines = playlist.split('\n');
+    var afterLiveMarker = false;
+    var liveSegments = 0;
+
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+
+        if (line.indexOf('#EXT-X-DATERANGE') === 0) {
+            if (Main_A_includes_B(line, 'twitch-stitched-ad')) {
+                afterLiveMarker = false;
+                liveSegments = 0;
+            } else if (Main_A_includes_B(line, 'twitch-stream-source')) {
+                //During an ad the same marker names the ad
+                afterLiveMarker = Main_A_includes_B(line, 'X-TV-TWITCH-STREAM-SOURCE="live"');
+                liveSegments = 0;
+            }
+        } else if (line.indexOf('#EXTINF') === 0) {
+            if (afterLiveMarker && line.substring(line.indexOf(',') + 1).trim() === 'live') liveSegments++;
+            else liveSegments = 0;
+        }
+    }
+
+    if (liveSegments < 2) return false;
+
+    return liveSegments >= 4 || !PlayHLS_AdApkHasShield() || Settings_Obj_default('ad_shield') !== 1;
+}
+
 function PlayHLS_AdProbeResult(result, checkResult, check_1, check_2, check_3, check_4, check_5, callBackSuccess) {
     var state = PlayHLS_AdRetryStates[checkResult];
 
@@ -698,7 +734,8 @@ function PlayHLS_AdProbeResult(result, checkResult, check_1, check_2, check_3, c
             status === 200 &&
             (Main_A_includes_B(response.responseText, 'stitched') ||
                 Main_A_includes_B(response.responseText, 'Amazon|') ||
-                Main_A_includes_B(response.responseText, '#EXT-X-CUE-OUT'));
+                Main_A_includes_B(response.responseText, '#EXT-X-CUE-OUT')) &&
+            !PlayHLS_AdIsOver(response.responseText);
     } catch (error) {
         hasAds = false;
     }

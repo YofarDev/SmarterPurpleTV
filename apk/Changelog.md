@@ -9,6 +9,14 @@ The App is divided in two part, **Apk** and **Web** you can check it version in 
 
 The app has a building update check function, so whenever there is a update a red text will show up bellow the main pages clock, also a short warning will pop on the screen let you know if is a **Apk** or **Web** update.
 
+December 08 2026 (3.0.410)
+==============
+
+* Improvement: Block ads now notices that an ad of another session is over as soon as the stream is back behind it, up to about 30 seconds sooner. The return from 360p or from a signed-out stream comes earlier, and a channel opened right after its ad no longer searches for another session
+* APK: fixed the last seconds of some ads being taken for the stream at the end of a break, which could repeat part of the stream and then skip ahead
+* New: German translation (thanks xxxblueberry), updated Ukrainian translation (thanks btncua)
+* Needs APK 410 for the fix at the end of a break, older APKs get the rest
+
 December 05 2026 (3.0.409)
 ==============
 

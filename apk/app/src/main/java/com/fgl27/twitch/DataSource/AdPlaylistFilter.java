@@ -1443,7 +1443,23 @@ public final class AdPlaylistFilter {
 
         if (uriLine.contains(MARKER_LEGACY_AD_URL)) return true;
 
-        return segmentTitleIs(extInfLine, MARKER_AD_TITLE);
+        return segmentTitleIs(extInfLine, MARKER_AD_TITLE) || hasAdLabel(extInfLine);
+    }
+
+    /**
+     * Whether the EXTINF line's title is an ad's "<source>|<creative id>" (DCM|..., FAS|... for
+     * Twitch's own ads), whatever the source. Twitch can drop the stitched-ad marker while the last
+     * segments of its ad are still at the head of the window, only their title tells them then:
+     * taken for live they also break the numbering of the window (see numberSegments). A title of
+     * another form is left alone, it says nothing about ads.
+     */
+    private static boolean hasAdLabel(String extInfLine) {
+        int titleIndex = extInfLine.indexOf(',');
+        if (titleIndex < 0) return false;
+
+        String segmentTitle = extInfLine.substring(titleIndex + 1).trim();
+
+        return segmentTitle.indexOf('|') > 0 && !segmentTitle.startsWith(LIVE_SEGMENT_TITLE);
     }
 
     /**

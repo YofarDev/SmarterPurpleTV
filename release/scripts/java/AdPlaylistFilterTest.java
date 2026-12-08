@@ -576,6 +576,24 @@ public final class AdPlaylistFilterTest {
         r = filterAt(joinUrl, restarted, joinClock + 13000);
         check(r != null && Arrays.equals(r, restarted.getBytes(StandardCharsets.UTF_8)), "and the windows after it are served as they came again");
 
+        //The ad ages out of the window a segment at a time and its marker goes first (captured on a
+        //DCM| ad): the title alone tells its last segments, the numbering must not move
+        String tailUrl = "https://euw25.playlist.ttvnw.net/v1/playlist/tailvariant.m3u8";
+        String tailMarker = adBlock.substring(0, adBlock.indexOf("#EXTINF"));
+        String tailLive = "#EXT-X-DATERANGE:ID=\"source-9\",CLASS=\"twitch-stream-source\",START-DATE=\"2026-10-24T06:52:00.000Z\",END-ON-NEXT=YES,X-TV-TWITCH-STREAM-SOURCE=\"live\"\n";
+        for (String label : new String[] {"DCM|265749191", "FAS|TWITCH-0a_Creative"}) {
+            String labelUrl = tailUrl.replace("tailvariant", "tail" + label.substring(0, 3));
+            String ads = segments("ad_0", "ad_1", "ad_2").replace("Amazon|2474283100494", label);
+            String lastAd = segments("ad_2").replace("Amazon|2474283100494", label);
+            filterAt(labelUrl, LIVE_HEADER.replace(":3400", ":3500") + segments("t0", "t1") + tailMarker + ads, joinClock);
+            r = filterAt(labelUrl, LIVE_HEADER.replace(":3400", ":3502") + tailMarker + ads + tailLive + segments("t2", "t3"), joinClock + 2000);
+            check(mediaSequence(s(r)) == 3502 && !s(r).contains("ad_"), label + " live behind the ads is numbered on");
+            r = filterAt(labelUrl, LIVE_HEADER.replace(":3400", ":3504") + lastAd + tailLive + segments("t2", "t3", "t4"), joinClock + 4000);
+            check(mediaSequence(s(r)) == 3502 && !s(r).contains("ad_") && s(r).contains("t4.ts"), label + " the last ad segment without its marker is stripped, the numbers stay");
+            r = filterAt(labelUrl, LIVE_HEADER.replace(":3400", ":3506") + segments("t3", "t4", "t5"), joinClock + 6000);
+            check(mediaSequence(s(r)) == 3503 && s(r).contains("t5.ts"), label + " and the clean window goes on with them");
+        }
+
         System.out.println("AdPlaylistFilter checks passed: " + checks);
     }
 }
