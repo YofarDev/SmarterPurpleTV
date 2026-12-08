@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+ /*
+ * Copyright (c) 2017–present Felipe de Leon <fglfgl27@gmail.com>
+ *
+ * This file is part of SmartTwitchTV <https://github.com/fgl27/SmartTwitchTV>
+ *
+ * SmartTwitchTV is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * SmartTwitchTV is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with SmartTwitchTV.  If not, see <https://github.com/fgl27/SmartTwitchTV/blob/master/LICENSE>.
+ *
+ */
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="app_name">Smarter Purple TV</string>
+    <string name="short_app_name">SPTV</string>
+
+    <!--Notification-->
+    <string name="notification_service">Benachrichtigungsdienst läuft</string>
+    <string name="notification_live_game">Spiel ist live</string>
+    <string name="notification_live">Streamer ist live</string>
+    <string name="notification_title">Streamer hat den Titel geändert</string>
+    <string name="notification_game">Streamer hat das Spiel geändert</string>
+    <string name="notification_title_game">Streamer hat Spiel und Titel geändert</string>
+    <string name="notification_text">Ohne das werden keine Benachrichtigungen im Hintergrund angezeigt</string>
+
+    <!--Warnings-->
+    <string name="no_network">Keine Internetverbindung verfügbar!\n\nVerbinde dich mit einem Netzwerk, damit die App fertig laden kann,\n\noder\n\nhalte die Zurück-Taste, um die App zu schließen.</string>
+    <string name="no_internet">Ping zu Twitch seit 30 Sekunden nicht erfolgreich!\n\nWenn die App nicht richtig funktioniert, prüfe deine lokale Internetverbindung\n\nHalte die Zurück-Taste, um die App zu schließen, falls sie hängt oder nicht mehr reagiert.\n\nKommt die Verbindung zurück, verschwindet dieser Hinweis automatisch, sonst nach 30 Sekunden\n\nDieser Hinweis kann in den Einstellungen deaktiviert werden</string>
+    <string name="external_player_fail">Keine externe Videoplayer-App verfügbar</string>
+    <string name="webview_exception">Die App konnte nicht geladen werden, weil die System-WebView entweder fehlt (unwahrscheinlich) ODER gerade aktualisiert wird. Versuche es in ein paar Sekunden erneut</string>
+
+    <!--Home screen channel-->
+    <string name="channel_disable">Dies wurde deaktiviert oder konnte keine Inhalte laden. OK drücken, um jetzt zu aktualisieren (nur wenn die App sichtbar ist)</string>
+    <string name="channel_refresh">OK drücken zum Aktualisieren (im Hintergrund automatisch alle 30 Minuten), manuelles Aktualisieren nur, wenn die App sichtbar ist</string>
+    <string name="channel_no_user">Füge zuerst einen Benutzer hinzu, um diese Inhalte zu laden</string>
+    <string name="channel_empty">Leere Liste</string>
+    <string name="channel_last_refresh">Zuletzt aktualisiert - %s %s %02d:%02d</string> <!--Last refresh - Sunday May 2 12:35-->
+    <string name="channel_refreshed">Startbildschirm-Kanal „%s“ aktualisiert</string> <!--Live home screen channel refreshed-->
+    <string name="channel_live_title">%s %s seit %s für %s Zuschauer\n%s</string> <!--Playing a game, since 10:10:10 for 27.272 viewers-->
+    <string name="channel_game_title">%s Kanäle\nFür %s Zuschauer</string> <!--27,272 Channel \n (new line) For 272.272 viewers-->
+    <string name="playing">Spielt</string>
+    <string name="streaming">Streamt</string>
+
+</resources>

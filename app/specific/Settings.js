@@ -118,6 +118,7 @@ var Settings_value = {
     app_lang: {
         values: [
             'English [EN]',
+            'Deutsch - German [DE]',
             'Español - Spanish [ES]',
             'Français - French [FR]',
             'Português - Portuguese [PT-BR]',
@@ -125,7 +126,7 @@ var Settings_value = {
             'Türkçe - Turkish [TR]',
             'Українська - Ukrainian [UK-UA]'
         ],
-        apply_values: ['en_US', 'es_Us', 'fr_FR', 'pt_BR', 'ru_RU', 'tr_TR', 'uk_UA'],
+        apply_values: ['en_US', 'de_DE', 'es_Us', 'fr_FR', 'pt_BR', 'ru_RU', 'tr_TR', 'uk_UA'],
         defaultValue: 1
     },
     loadAll_lang: {
@@ -1375,6 +1376,7 @@ function Settings_SetAppLang() {
     else if (Main_A_includes_B(app_lang, 'fr_')) fr_FRLang();
     else if (Main_A_includes_B(app_lang, 'uk_')) uk_UALang();
     else if (Main_A_includes_B(app_lang, 'tr_')) tr_TRLang();
+    else if (Main_A_includes_B(app_lang, 'de_')) de_DELang();
 
     OSInterface_SetLanguage(app_lang);
 
