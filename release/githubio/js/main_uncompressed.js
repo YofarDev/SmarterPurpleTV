@@ -738,6 +738,8 @@
         STR_SHOW_IN_CHAT_CHATTERS,
         STR_OLED_BURN_IN,
         STR_OLED_BURN_IN_SUMMARY,
+        STR_CHAT_AUTO_SWAP,
+        STR_CHAT_AUTO_SWAP_SUMMARY,
         STR_DELETE_UNREACHABLE,
         STR_DELETE_UNREACHABLE_SUMMARY,
         STR_4_WAY_MULTI_INSTANCES,
@@ -3603,6 +3605,9 @@
         STR_OLED_BURN_IN = 'OLED Burn in protection';
         STR_OLED_BURN_IN_SUMMARY =
             'When this is enabled the screen will fully turn black for 50 ms once every 20 minutes. Only needed for devices with OLED displays that have issues of burn-ins.';
+        STR_CHAT_AUTO_SWAP = 'Swap chat side automatically';
+        STR_CHAT_AUTO_SWAP_SUMMARY =
+            'Helps against OLED burn-in: moves the chat to the other side of the screen after this time. In side by side mode the video moves too. A centered chat stays in place.';
         STR_AS = 'as';
         STR_MILLISECONDS = 'milliseconds';
         STR_HOUR = 'hour';
@@ -9962,9 +9967,15 @@
         VersionBase: '3.0',
         publishVersionCode: 410, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
         ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/410/SmarterPurpleTV_3_0_410.apk',
-        WebVersion: 'December 08 2026',
-        WebTag: 822, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+        WebVersion: 'December 10 2026',
+        WebTag: 823, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
         changelog: [
+            {
+                title: 'December 10 2026 (Web 823 / APK 410)',
+                changes: [
+                    'New: "Swap chat side automatically", an option against OLED burn-in, disabled by default. Every 1, 3, 5, 10 or 15 minutes the chat moves to the other side of the screen, in side by side mode the video moves too (#66)'
+                ]
+            },
             {
                 title: 'December 08 2026 (Web 822 / APK 410)',
                 changes: [
@@ -24194,6 +24205,7 @@
         Screens_ClearAnimation(Main_values.Main_Go);
 
         Main_clearInterval(Settings_burn_in_protectionId);
+        Main_clearInterval(Settings_ChatAutoSwapId);
         Main_clearInterval(Main_updateClockId);
         Main_clearInterval(Main_StartHistoryworkerId);
         Main_clearInterval(Main_checkWebVersionId);
@@ -24323,6 +24335,7 @@
 
         Settings_SetAutoMinimizeTimeout();
         Settings_burn_in_protection_start();
+        Settings_ChatAutoSwapStart();
     }
 
     // function Main_CheckResumeUpdateToken(UserIsSet) {
@@ -35972,6 +35985,28 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         Play_ChatPosition();
         Play_controls[Play_controlsChatPos].defaultValue = Play_ChatPositions;
         Play_controls[Play_controlsChatPos].setLabel();
+    }
+
+    //Mirror of each chat position on the other side of the screen, indexed by Play_ChatPositions, center positions map to themselves
+    var Play_ChatMirrorPositions = [6, 5, 4, 3, 2, 1, 0, 7];
+    var Play_ChatMirrorPositionsFullHeight = [2, 1, 0];
+
+    //OLED burn-in protection, runs on the Settings_ChatAutoSwapStart interval
+    function Play_ChatAutoSwapSide() {
+        //The chat of a multistream with a big main window has a fixed place
+        if (!(Play_isOn || PlayVod_isOn || PlayClip_isOn) || !Play_isChatShown() || Play_Multi_MainBig) return;
+
+        if (Play_isFullScreen || Play_MultiEnable) {
+            var mirror = Play_ChatSizeValue === Play_MaxChatSizeValue ? Play_ChatMirrorPositionsFullHeight : Play_ChatMirrorPositions;
+
+            Play_ChatPositions = mirror[Play_ChatPositions];
+            Play_ChatPosition();
+            Play_controls[Play_controlsChatPos].defaultValue = Play_ChatPositions;
+            Play_controls[Play_controlsChatPos].setLabel();
+        } else if (!PlayExtra_PicturePicture) {
+            //Side by side, the video changes side too. With picture in picture the chat place is fixed
+            Play_ChatFullScreenKeyRight();
+        }
     }
 
     function Play_BottomOptionsPressed(PlayVodClip) {
@@ -52321,6 +52356,11 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             values: ['no', 'yes'],
             defaultValue: 1
         },
+        chat_auto_swap: {
+            //Migrated to dialog, minutes between swaps, 0 is disabled
+            values: [0, 1, 3, 5, 10, 15],
+            defaultValue: 1
+        },
         open_host: {
             //Migrated to dialog
             values: ['no', 'yes'],
@@ -53322,6 +53362,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         }
 
         Settings_burn_in_protection_start();
+        Settings_ChatAutoSwapStart();
 
         PlayVod_SetPreviewType();
     }
@@ -53452,6 +53493,17 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         }
 
         return device_lang;
+    }
+
+    var Settings_ChatAutoSwapMinutes = [0, 1, 3, 5, 10, 15];
+    var Settings_ChatAutoSwapId;
+    function Settings_ChatAutoSwapStart() {
+        //Main_setInterval only clears the old interval when the time is 0 (disabled)
+        Settings_ChatAutoSwapId = Main_setInterval(
+            Play_ChatAutoSwapSide,
+            Settings_ChatAutoSwapMinutes[Settings_Obj_default('chat_auto_swap')] * 60 * 1000,
+            Settings_ChatAutoSwapId
+        );
     }
 
     var Settings_burn_in_protectionId;
@@ -53627,6 +53679,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         else if (position === 'hide_main_clock') Settings_HideMainClock();
         else if (position === 'hide_player_clock') Settings_HidePlayerClock();
         else if (position === 'burn_in_protection') Settings_burn_in_protection_start();
+        else if (position === 'chat_auto_swap') Settings_ChatAutoSwapStart();
         else if (position === 'hide_main_screen_title') Settings_HideScreenTitle();
         else if (position === 'hide_etc_help_text') Settings_HideEtcHelp();
         else if (position === 'clock_offset' || position === 'clock_style') {
@@ -55201,6 +55254,10 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         Settings_value.round_images.values = [STR_NO, STR_YES];
 
         Settings_value.thumb_quality.values = [STR_VERY_LOW, STR_LOW, STR_NORMAL, STR_HIGH, STR_VERY_HIGH];
+        Settings_value.chat_auto_swap.values = Settings_ChatAutoSwapMinutes.map(function (minutes) {
+            if (!minutes) return STR_DISABLED;
+            return minutes + (minutes > 1 ? STR_MINUTES : STR_MINUTE);
+        });
 
         var obj = {
             thumb_background: {
@@ -55287,6 +55344,12 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
                 values: Settings_value.burn_in_protection.values,
                 title: STR_OLED_BURN_IN,
                 summary: STR_OLED_BURN_IN_SUMMARY
+            },
+            chat_auto_swap: {
+                defaultValue: Settings_value.chat_auto_swap.defaultValue,
+                values: Settings_value.chat_auto_swap.values,
+                title: STR_CHAT_AUTO_SWAP,
+                summary: STR_CHAT_AUTO_SWAP_SUMMARY
             }
         };
 

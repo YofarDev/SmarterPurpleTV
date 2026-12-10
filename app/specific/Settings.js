@@ -328,6 +328,11 @@ var Settings_value = {
         values: ['no', 'yes'],
         defaultValue: 1
     },
+    chat_auto_swap: {
+        //Migrated to dialog, minutes between swaps, 0 is disabled
+        values: [0, 1, 3, 5, 10, 15],
+        defaultValue: 1
+    },
     open_host: {
         //Migrated to dialog
         values: ['no', 'yes'],
@@ -1319,6 +1324,7 @@ function Settings_SetDefaults() {
     }
 
     Settings_burn_in_protection_start();
+    Settings_ChatAutoSwapStart();
 
     PlayVod_SetPreviewType();
 }
@@ -1449,6 +1455,17 @@ function Settings_CheckPageLang(app_lang) {
     }
 
     return device_lang;
+}
+
+var Settings_ChatAutoSwapMinutes = [0, 1, 3, 5, 10, 15];
+var Settings_ChatAutoSwapId;
+function Settings_ChatAutoSwapStart() {
+    //Main_setInterval only clears the old interval when the time is 0 (disabled)
+    Settings_ChatAutoSwapId = Main_setInterval(
+        Play_ChatAutoSwapSide,
+        Settings_ChatAutoSwapMinutes[Settings_Obj_default('chat_auto_swap')] * 60 * 1000,
+        Settings_ChatAutoSwapId
+    );
 }
 
 var Settings_burn_in_protectionId;
@@ -1624,6 +1641,7 @@ function Settings_SetDefault(position) {
     else if (position === 'hide_main_clock') Settings_HideMainClock();
     else if (position === 'hide_player_clock') Settings_HidePlayerClock();
     else if (position === 'burn_in_protection') Settings_burn_in_protection_start();
+    else if (position === 'chat_auto_swap') Settings_ChatAutoSwapStart();
     else if (position === 'hide_main_screen_title') Settings_HideScreenTitle();
     else if (position === 'hide_etc_help_text') Settings_HideEtcHelp();
     else if (position === 'clock_offset' || position === 'clock_style') {
@@ -3196,6 +3214,10 @@ function Settings_DialogShowUIOpt(click) {
     Settings_value.round_images.values = [STR_NO, STR_YES];
 
     Settings_value.thumb_quality.values = [STR_VERY_LOW, STR_LOW, STR_NORMAL, STR_HIGH, STR_VERY_HIGH];
+    Settings_value.chat_auto_swap.values = Settings_ChatAutoSwapMinutes.map(function (minutes) {
+        if (!minutes) return STR_DISABLED;
+        return minutes + (minutes > 1 ? STR_MINUTES : STR_MINUTE);
+    });
 
     var obj = {
         thumb_background: {
@@ -3282,6 +3304,12 @@ function Settings_DialogShowUIOpt(click) {
             values: Settings_value.burn_in_protection.values,
             title: STR_OLED_BURN_IN,
             summary: STR_OLED_BURN_IN_SUMMARY
+        },
+        chat_auto_swap: {
+            defaultValue: Settings_value.chat_auto_swap.defaultValue,
+            values: Settings_value.chat_auto_swap.values,
+            title: STR_CHAT_AUTO_SWAP,
+            summary: STR_CHAT_AUTO_SWAP_SUMMARY
         }
     };
 

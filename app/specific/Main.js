@@ -3511,6 +3511,7 @@ function Main_CheckStop() {
     Screens_ClearAnimation(Main_values.Main_Go);
 
     Main_clearInterval(Settings_burn_in_protectionId);
+    Main_clearInterval(Settings_ChatAutoSwapId);
     Main_clearInterval(Main_updateClockId);
     Main_clearInterval(Main_StartHistoryworkerId);
     Main_clearInterval(Main_checkWebVersionId);
@@ -3640,6 +3641,7 @@ function Main_CheckResume(skipPlay) {
 
     Settings_SetAutoMinimizeTimeout();
     Settings_burn_in_protection_start();
+    Settings_ChatAutoSwapStart();
 }
 
 // function Main_CheckResumeUpdateToken(UserIsSet) {

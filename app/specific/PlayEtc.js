@@ -4319,6 +4319,28 @@ function Play_KeyChatPosChage() {
     Play_controls[Play_controlsChatPos].setLabel();
 }
 
+//Mirror of each chat position on the other side of the screen, indexed by Play_ChatPositions, center positions map to themselves
+var Play_ChatMirrorPositions = [6, 5, 4, 3, 2, 1, 0, 7];
+var Play_ChatMirrorPositionsFullHeight = [2, 1, 0];
+
+//OLED burn-in protection, runs on the Settings_ChatAutoSwapStart interval
+function Play_ChatAutoSwapSide() {
+    //The chat of a multistream with a big main window has a fixed place
+    if (!(Play_isOn || PlayVod_isOn || PlayClip_isOn) || !Play_isChatShown() || Play_Multi_MainBig) return;
+
+    if (Play_isFullScreen || Play_MultiEnable) {
+        var mirror = Play_ChatSizeValue === Play_MaxChatSizeValue ? Play_ChatMirrorPositionsFullHeight : Play_ChatMirrorPositions;
+
+        Play_ChatPositions = mirror[Play_ChatPositions];
+        Play_ChatPosition();
+        Play_controls[Play_controlsChatPos].defaultValue = Play_ChatPositions;
+        Play_controls[Play_controlsChatPos].setLabel();
+    } else if (!PlayExtra_PicturePicture) {
+        //Side by side, the video changes side too. With picture in picture the chat place is fixed
+        Play_ChatFullScreenKeyRight();
+    }
+}
+
 function Play_BottomOptionsPressed(PlayVodClip) {
     if (!PlayerUI_State.frames.length) {
         PlayerUI_Show(PlayVodClip);

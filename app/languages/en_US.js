@@ -900,6 +900,9 @@ function en_USLang() {
     STR_OLED_BURN_IN = 'OLED Burn in protection';
     STR_OLED_BURN_IN_SUMMARY =
         'When this is enabled the screen will fully turn black for 50 ms once every 20 minutes. Only needed for devices with OLED displays that have issues of burn-ins.';
+    STR_CHAT_AUTO_SWAP = 'Swap chat side automatically';
+    STR_CHAT_AUTO_SWAP_SUMMARY =
+        'Helps against OLED burn-in: moves the chat to the other side of the screen after this time. In side by side mode the video moves too. A centered chat stays in place.';
     STR_AS = 'as';
     STR_MILLISECONDS = 'milliseconds';
     STR_HOUR = 'hour';

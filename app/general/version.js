@@ -23,9 +23,15 @@ var version = {
     VersionBase: '3.0',
     publishVersionCode: 410, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
     ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/410/SmarterPurpleTV_3_0_410.apk',
-    WebVersion: 'December 08 2026',
-    WebTag: 822, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+    WebVersion: 'December 10 2026',
+    WebTag: 823, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
     changelog: [
+        {
+            title: 'December 10 2026 (Web 823 / APK 410)',
+            changes: [
+                'New: "Swap chat side automatically", an option against OLED burn-in, disabled by default. Every 1, 3, 5, 10 or 15 minutes the chat moves to the other side of the screen, in side by side mode the video moves too (#66)'
+            ]
+        },
         {
             title: 'December 08 2026 (Web 822 / APK 410)',
             changes: [

@@ -21,6 +21,7 @@ var TESTS = [
     'android-security',
     'background-screen',
     'channel-points',
+    'chat-auto-swap',
     'chat-badge',
     'chat-optimization',
     'emote',

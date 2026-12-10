@@ -9,6 +9,11 @@ The App is divided in two part, **Apk** and **Web** you can check it version in 
 
 The app has a building update check function, so whenever there is a update a red text will show up bellow the main pages clock, also a short warning will pop on the screen let you know if is a **Apk** or **Web** update.
 
+December 10 2026 (3.0.410)
+==============
+
+* New: "Swap chat side automatically", an option against OLED burn-in, disabled by default. Every 1, 3, 5, 10 or 15 minutes the chat moves to the other side of the screen, in side by side mode the video moves too (#66)
+
 December 08 2026 (3.0.410)
 ==============
 
