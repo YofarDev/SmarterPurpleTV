@@ -24,8 +24,14 @@ var version = {
     publishVersionCode: 410, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
     ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/410/SmarterPurpleTV_3_0_410.apk',
     WebVersion: 'December 12 2026',
-    WebTag: 825, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+    WebTag: 826, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
     changelog: [
+        {
+            title: 'December 12 2026 (Web 826)',
+            changes: [
+                'Improvement: when Block ads pauses the picture and every stream has ads, the player checks full-quality backup streams again. If one returns to live video sooner, playback can resume before the original break ends. Requires APK 407 or newer.'
+            ]
+        },
         {
             title: 'December 12 2026 (Web 825)',
             changes: [

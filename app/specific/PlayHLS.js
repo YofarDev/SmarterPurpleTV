@@ -650,6 +650,7 @@ function PlayHLS_AdCheckOrRetry(result, checkResult, check_1, check_3, check_5, 
         return true;
     }
 
+    state.playlist = responseObj.responseText;
     state.variants = variants;
     state.pending = {};
     state.nextVariant = 0;
@@ -695,12 +696,14 @@ function PlayHLS_AdProbeNext(state, checkResult, check_1, check_3, check_5, call
 //Twitch's live marker. A new player needs two to start on, with "Buffer through ads" it starts
 //6.5 seconds into the window (AD_SHIELD_START_MS) and needs four. Cue brackets have no such
 //marker, those always count as ads
-function PlayHLS_AdIsOver(playlist) {
-    if (Main_A_includes_B(playlist, '#EXT-X-CUE-OUT')) return false;
+function PlayHLS_AdIsOver(playlist, recheck) {
+    if (Main_A_includes_B(playlist, '#EXT-X-CUE-OUT') || Main_A_includes_B(playlist, '#EXT-X-SCTE35-OUT')) return false;
 
     var lines = playlist.split('\n');
-    var afterLiveMarker = false;
+    //A backup that has aged out all ad markers may have no source marker at all.
+    var afterLiveMarker = recheck && !Main_A_includes_B(playlist, 'stitched') && !Main_A_includes_B(playlist, 'Amazon|');
     var liveSegments = 0;
+    var waitingForUri = false;
 
     for (var i = 0; i < lines.length; i++) {
         var line = lines[i].trim();
@@ -715,17 +718,30 @@ function PlayHLS_AdIsOver(playlist) {
                 liveSegments = 0;
             }
         } else if (line.indexOf('#EXTINF') === 0) {
-            if (afterLiveMarker && line.substring(line.indexOf(',') + 1).trim() === 'live') liveSegments++;
-            else liveSegments = 0;
+            if (waitingForUri) return false;
+            if (afterLiveMarker && line.substring(line.indexOf(',') + 1).trim() === 'live') {
+                //Count only complete segments when deciding to interrupt the held player.
+                if (recheck) waitingForUri = true;
+                else liveSegments++;
+            } else liveSegments = 0;
+        } else if (waitingForUri && line && line.charAt(0) !== '#') {
+            if (Main_A_includes_B(line, 'stitched-ad')) return false;
+            waitingForUri = false;
+            liveSegments++;
         }
     }
 
-    if (liveSegments < 2) return false;
+    if (waitingForUri || liveSegments < 2) return false;
 
     return liveSegments >= 4 || !PlayHLS_AdApkHasShield() || Settings_Obj_default('ad_shield') !== 1;
 }
 
 function PlayHLS_AdProbeResult(result, checkResult, check_1, check_2, check_3, check_4, check_5, callBackSuccess) {
+    if (check_1 === 'held') {
+        PlayHLS_AdRecheckResult(result, check_4);
+        return;
+    }
+
     var state = PlayHLS_AdRetryStates[checkResult];
 
     if (!state || !state.pending || !Object.prototype.hasOwnProperty.call(state.pending, check_4)) return;
@@ -799,6 +815,15 @@ function PlayHLS_AdProbeResult(result, checkResult, check_1, check_2, check_3, c
 
     //This session carries the break: a later escape round or open must mint a fresh session
     //of this kind instead of re-probing it from the cache
+    if (
+        callBackSuccess === 'Play_loadDataResult' &&
+        checkResult === Play_loadDataId &&
+        checkResult !== PlayHLS_AdRestoreLoadId &&
+        state.type !== 'autoplay' &&
+        PlayHLS_AdApkHoldsPrerolls()
+    ) {
+        PlayHLS_AdRemember(state, check_3, slot);
+    }
     PlayHLS_CacheDrop(check_3, state.type, state.masterUrl);
     state.tried[state.type] = true;
 
@@ -815,11 +840,198 @@ function PlayHLS_AdProbeResult(result, checkResult, check_1, check_2, check_3, c
     if (!next) PlayHLS_AdLadderExhausted(state, checkResult, check_5, callBackSuccess);
 }
 
+//A rejected master stays out of the normal cache. For the main player only, keep the exact
+//variant that showed ads so a freeze can be escaped without minting another viewer session.
+function PlayHLS_AdRemember(state, channel, slot) {
+    var now = new Date().getTime();
+    var cached = PlayHLS_CacheGet(channel, state.type, now);
+
+    if (!state.rejected) state.rejected = [];
+    state.rejected.push({
+        type: state.type,
+        result: state.current,
+        playlist: state.playlist,
+        variants: state.variants,
+        dirty: state.variants[slot - 1],
+        expires: (cached && cached.responseText === state.playlist ? cached.at : now) + PlayHLS_CacheTtl
+    });
+    state.channel = channel;
+}
+
+//Only arm after the ordinary search has run out. A preroll starts on the original master,
+//a midroll keeps the current one. In either case Android already monitors that master.
+function PlayHLS_AdArmRecheck(state, checkResult) {
+    if (!state.rejected || checkResult !== Play_loadDataId || Play_data.data[6] !== state.channel || !Play_data.playlist) return;
+
+    var candidates = state.rejected.filter(function (candidate) {
+        return candidate.playlist !== Play_data.playlist;
+    });
+
+    if (!candidates.length) return;
+
+    //The first native reload request on a preroll arrives as soon as the player opens.
+    //Count the search we just finished as a round on this playlist, so that request
+    //does not discard the backups and immediately mint the same set of sessions.
+    if (Play_AdBlockReloadLastPlaylist !== Play_data.playlist) {
+        Play_AdBlockReloadLast = new Date().getTime();
+        Play_AdBlockReloadLastPlaylist = Play_data.playlist;
+    }
+
+    Play_AdRecheckStop();
+    Play_AdRecheck = {
+        id: checkResult,
+        channel: state.channel,
+        playlist: Play_data.playlist,
+        candidates: candidates,
+        pending: {}
+    };
+    if (Play_AdHeld[0]) PlayHLS_AdRecheckPoll(Play_AdRecheck);
+}
+
+function PlayHLS_AdRecheckActive(watch) {
+    if (!watch || watch !== Play_AdRecheck) return false;
+    if (
+        Play_AdHeld[0] &&
+        Play_isOn &&
+        watch.id === Play_loadDataId &&
+        watch.channel === Play_data.data[6] &&
+        watch.playlist === Play_data.playlist &&
+        !Play_isEndDialogVisible() &&
+        !use_proxy &&
+        PlayHLS_AdFilterOn()
+    ) {
+        return true;
+    }
+
+    Play_AdRecheckStop();
+    return false;
+}
+
+//Rotate through full-quality backups, giving a first clean look priority for confirmation.
+//An unanswered request must not keep the queue stuck if the bridge loses a callback.
+function PlayHLS_AdRecheckPoll(watch) {
+    if (!PlayHLS_AdRecheckActive(watch)) return;
+
+    watch.pending = {};
+    watch.queue = [];
+    var now = new Date().getTime();
+    while (watch.candidates.length && watch.queue.length < PlayHLS_AdProbeLimit) {
+        var candidate = watch.candidates.shift();
+
+        if (now < candidate.expires && !(PlayHLS_AdSessionAnon(candidate.type) && PlayHLS_AnonRefusedChannel(watch.channel, now))) {
+            candidate.failed = false;
+            candidate.remaining = 0;
+            watch.queue.push({candidate: candidate, url: candidate.dirty});
+        }
+    }
+
+    if (!watch.queue.length) {
+        Play_AdRecheckStop();
+        return;
+    }
+
+    PlayHLS_AdRecheckSend(watch);
+}
+
+function PlayHLS_AdRecheckSend(watch) {
+    while (watch.queue.length && Object.keys(watch.pending).length < PlayHLS_AdProbeLimit) {
+        var task = watch.queue.shift();
+        if (task.candidate.failed) continue;
+
+        var id = String(++PlayHLS_AdProbeId);
+        watch.pending[id] = task;
+        //Reuse the existing bridge callback. The 'held' tag separates these replies from
+        //normal opens, for which a failed probe is allowed to fall through to playback.
+        OSInterface_XmlHttpGetFull(
+            task.url, 3000, null, null, null, 'PlayHLS_AdProbeResult', watch.id, 'held', '0', watch.channel, id, null, null, null
+        );
+    }
+
+    var pending = Object.keys(watch.pending).length;
+    if (!pending && !watch.candidates.length) {
+        Play_AdRecheckStop();
+        return;
+    }
+
+    //Give the bridge time for both connect and read timeouts. Once every reply is in,
+    //allow the live window to advance by at least one typical two-second segment.
+    watch.timer = Main_setTimeout(
+        function () {
+            PlayHLS_AdRecheckPoll(watch);
+        },
+        pending ? 7000 : 3000,
+        watch.timer
+    );
+}
+
+//Require a real moving live window. A timeout, an HTML error or a cached copy of the
+//same playlist is never evidence that a frozen player should switch sessions.
+function PlayHLS_AdLiveSequence(text) {
+    if (typeof text !== 'string' || text.indexOf('#EXTM3U') !== 0 || text.indexOf('#EXT-X-ENDLIST') !== -1) return null;
+    var sequence = /^#EXT-X-MEDIA-SEQUENCE:(\d+)\s*$/m.exec(text);
+    if (!sequence || !PlayHLS_AdIsOver(text, true)) return null;
+
+    return parseInt(sequence[1], 10);
+}
+
+function PlayHLS_AdRecheckResult(result, id) {
+    var watch = Play_AdRecheck;
+    if (!watch || !Object.prototype.hasOwnProperty.call(watch.pending, id) || !PlayHLS_AdRecheckActive(watch)) return;
+
+    var task = watch.pending[id];
+    delete watch.pending[id];
+
+    var candidate = task.candidate;
+    var response = Main_SafeJsonParse(result, null);
+    if (candidate.failed) {
+        PlayHLS_AdRecheckSend(watch);
+        return;
+    }
+
+    var sequence = response && response.status === 200 ? PlayHLS_AdLiveSequence(response.responseText) : null;
+
+    if (new Date().getTime() >= candidate.expires || !response || response.status !== 200) {
+        candidate.failed = true;
+    } else if (sequence === null) {
+        //Still in the break, possibly on a different quality. Start confirmation over.
+        candidate.failed = true;
+        candidate.sequence = null;
+        candidate.dirty = task.url;
+        watch.candidates.push(candidate);
+    } else {
+        if (task.url === candidate.dirty) {
+            if (typeof candidate.sequence !== 'number') {
+                candidate.sequence = sequence;
+                watch.candidates.unshift(candidate);
+            } else if (sequence <= candidate.sequence) {
+                //Don't let a stale CDN response monopolize a slot or lower the high-water mark.
+                watch.candidates.push(candidate);
+            } else {
+                //Ads can differ by quality. Revalidate every other variant before switching.
+                candidate.remaining = candidate.variants.length;
+                candidate.variants.forEach(function (url) {
+                    if (url !== candidate.dirty) watch.queue.push({candidate: candidate, url: url});
+                });
+            }
+        }
+
+        if (candidate.remaining && --candidate.remaining === 0) {
+            Play_AdRecheckStop();
+            PlayHLS_AdLog('resuming on the recovered ' + candidate.type + ' session');
+            PlayHLS_AdRetryFinish(candidate.result, null, watch.id, 'Play_loadDataResult', candidate.type);
+            return;
+        }
+    }
+
+    PlayHLS_AdRecheckSend(watch);
+}
+
 //No session left to try: a reload of the stream already playing keeps it, a new open starts
 //the full quality session the apk holds on its preroll (an older apk plays it with ads)
 function PlayHLS_AdLadderExhausted(state, checkResult, CheckId_x, callBackSuccess) {
     if (PlayHLS_AdKeepsCurrent(checkResult)) {
         PlayHLS_AdKeepCurrent(checkResult, 'every player type is serving ads, keeping the current playback');
+        PlayHLS_AdArmRecheck(state, checkResult);
         return;
     }
 
@@ -831,6 +1043,7 @@ function PlayHLS_AdLadderExhausted(state, checkResult, CheckId_x, callBackSucces
         //the preroll is over instead of staying on 360p
         PlayHLS_AdLog('no ad free player type found, holding the full quality session on its preroll');
         PlayHLS_AdRetryFinish(state.original, CheckId_x, checkResult, callBackSuccess, state.originalType);
+        PlayHLS_AdArmRecheck(state, checkResult);
         return;
     }
 
@@ -1012,12 +1225,14 @@ function PlayHLS_AdRetryFinishOriginal(checkResult, CheckId_x, CheckId_y, callBa
     //playback instead
     if (PlayHLS_AdKeepsCurrent(checkResult)) {
         PlayHLS_AdKeepCurrent(checkResult, 'player type retry failed, keeping the current playback');
+        PlayHLS_AdArmRecheck(state, checkResult);
         return true;
     }
 
     delete PlayHLS_AdRetryStates[checkResult];
 
     PlayHLS_AdRetryFinish(state.original, CheckId_x, CheckId_y, callBackSuccess, state.originalType);
+    PlayHLS_AdArmRecheck(state, checkResult);
 
     return true;
 }

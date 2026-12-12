@@ -1026,4 +1026,195 @@ const userHeaders = '[]';
     checkEqual(p.PlayHLS_AdRetryAnon, true, 'without the login');
 })();
 
+//Exercise the real Play.js hold events and PlayHLS.js ladder together, with the bridge
+//replying asynchronously and a controllable timeout queue.
+function heldPlayer({preroll = false, signedIn = false, buffered = false} = {}) {
+    const s = makeSandbox();
+    vm.runInContext(playSource.slice(playSource.indexOf('var Play_AdBlockReloadLast'), playSource.indexOf('function Play_loadDataResult(')), s);
+    const timers = new Map();
+    s.Main_setTimeout = (fn, delay, old) => {
+        timers.delete(old);
+        timers.set(fn, delay);
+        return fn;
+    };
+    s.Main_clearTimeout = id => timers.delete(id);
+    s.tick = (delay = 3000) => {
+        const entry = [...timers.entries()].find(pair => pair[1] === delay);
+        assert.ok(entry, 'expected a ' + delay + 'ms timer');
+        timers.delete(entry[0]);
+        entry[0]();
+    };
+    s.timers = timers;
+    s.Play_HideBufferDialog = s.OSInterface_SetAdHoldLabel = () => {};
+    s.STR_AD_IN_PROGRESS = 'Ad';
+    s.Play_data.playlist = 'current';
+    s.Play_loadDataId = 123;
+    s.Play_loadDataResult = result => {
+        assert.strictEqual(JSON.parse(result).checkResult, s.Play_loadDataId);
+        s.Play_data.playlist = JSON.parse(result).responseText;
+        s.switches.push(JSON.parse(result).url);
+    };
+    s.switches = [];
+    s.Main_IsOn_OSInterface = true;
+    s.Main_IsOn_OSInterfaceVersion = '3.0.410';
+    s.Settings_value = {};
+    s.Settings_Obj_default = key => (key === 'ad_filter' ? 1 : 0);
+    s.hasToken = signedIn;
+    if (!preroll) {
+        s.PlayHLS_AdKeepCurrentId = 123;
+        if (!buffered) s.Play_AdHoldChanged(0, true);
+    }
+    const ladder = Array.from(s.PlayHLS_AdLadder());
+    if (preroll) ladder.unshift('site');
+    else {
+        const first = ladder[0];
+        s.PlayHLS_PlayerTypeByCheck[123] = s.PlayHLS_AdSessionPlayerType(first);
+        s.PlayHLS_AnonByCheck[123] = s.PlayHLS_AdSessionAnon(first);
+    }
+    for (const type of ladder) {
+        const text = master.replace(/host/g, type);
+        const result = JSON.stringify({status: 200, url: type, responseText: text, checkResult: 123});
+        s.PlayHLS_PlayListUrlResult(result, 123, '1', '0', 'chan', '0', null, 'Play_loadDataResult');
+        respondProbe(s, true);
+    }
+    s.probes = () => s.OSInterface_calls.filter(c => c.args[7] === 'held' && !c.answered);
+    return s;
+}
+
+function replyHeld(s, call, sequence, status = 200) {
+    call.answered = true;
+    const text = typeof sequence === 'string'
+        ? sequence
+        : '#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:' + sequence + '\n' + '#EXTINF:2.000,live\nhttps://host/live.ts\n'.repeat(3);
+    s[call.args[5]](JSON.stringify({status, responseText: text}), ...call.args.slice(6, 13));
+}
+const ad = '#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:88\n#EXT-X-CUE-OUT:30\n';
+
+(function () {
+    const s = heldPlayer({buffered: true});
+    checkEqual(s.probes().length, 0, 'no extra traffic while buffered video plays');
+    s.Play_AdHoldChanged(1, true);
+    checkEqual(s.probes().length, 0, 'secondary player cannot start recovery');
+    s.Play_AdHoldChanged(0, true);
+    const initial = s.probes();
+    checkEqual(initial.length, 3, 'three full-quality backups, no autoplay');
+    checkEqual(initial.every(c => c.url.endsWith('/v3.m3u8') && c.args[1] === 3000), true, 'only the rejected quality, short timeout');
+    const before = s.OSInterface_calls.length;
+    replyHeld(s, initial[0], 10);
+    replyHeld(s, initial[0], 11);
+    replyHeld(s, initial[1], ad);
+    replyHeld(s, initial[2], 0, 403);
+    checkEqual(s.switches.length, 0, 'one clean look and a duplicate cannot unfreeze');
+    s.tick();
+    checkEqual(s.probes().length, 2, 'expired token dropped');
+    for (const c of s.probes()) replyHeld(s, c, c.url.includes('embed') ? 10 : ad);
+    checkEqual(s.switches.length, 0, 'unchanged media sequence is not confirmation');
+    s.tick();
+    const [embed, popout] = s.probes();
+    replyHeld(s, embed, 11);
+    const others = s.probes().filter(c => c !== popout);
+    checkEqual(others.length, 2, 'validate both other qualities before switching');
+    replyHeld(s, others[1], 500);
+    checkEqual(s.switches.length, 0, 'no early commit');
+    replyHeld(s, others[0], 501);
+    checkEqual(s.switches.join(), 'embed', 'first fully clean backup wins');
+    replyHeld(s, popout, 22);
+    checkEqual(s.switches.length, 1, 'late replies cannot start playback twice');
+    checkEqual(s.timers.size, 0, 'timers cancelled on success');
+    checkEqual(s.OSInterface_calls.slice(before).every(c => c.args[7] === 'held'), true, 'no new token or master needed');
+})();
+
+(function () {
+    const s = heldPlayer({preroll: true, signedIn: true});
+    checkEqual(s.switches.join(), 'site', 'native player monitors the original preroll');
+    s.Play_AdHoldChanged(0, true);
+    s.Play_AdBlockReload();
+    checkEqual(s.loads.length, 0, 'native preroll notification does not immediately repeat the entire ladder');
+    checkEqual(s.probes().length, 3, 'bounded parallel checks when signed in');
+    for (const c of s.probes()) replyHeld(s, c, ad);
+    s.tick();
+    checkEqual(s.probes().every(c => !c.url.includes('anon-')), true, 'rotate to remaining backups');
+    for (const c of s.probes()) replyHeld(s, c, ad);
+    s.tick();
+    for (const c of s.probes()) replyHeld(s, c, c.url.includes('anon-popout') ? 80 : ad);
+    s.tick();
+    checkEqual(s.probes()[0].url.includes('anon-popout'), true, 'prioritize confirmation over rotation');
+    for (const c of s.probes()) replyHeld(s, c, 81);
+    for (const c of s.probes()) replyHeld(s, c, 82);
+    checkEqual(s.switches.join(), 'site,anon-popout', 'switch on a recovered signed-out master');
+    checkEqual(s.PlayHLS_AdMainAnon, true, 'signed-out recovery retains restore bookkeeping');
+    checkEqual([...s.timers.values()].join(), '30000', 'only the normal signed-in restore remains');
+})();
+
+(function () {
+    const s = heldPlayer();
+    for (const c of s.probes()) replyHeld(s, c, 5);
+    s.tick();
+    for (const c of s.probes()) replyHeld(s, c, 6);
+    while (s.probes().length) {
+        checkEqual(s.probes().length <= 3, true, 'quality validation stays bounded');
+        replyHeld(s, s.probes()[0], s.probes()[0].url.includes('/v2.') ? ad : 7);
+    }
+    checkEqual(s.switches.length, 0, 'another quality still in ads prevents a switch');
+    s.tick();
+    checkEqual(s.probes().every(c => c.url.endsWith('/v2.m3u8')), true, 'watch the quality still carrying ads');
+    for (const c of s.probes()) replyHeld(s, c, 8);
+    checkEqual(s.switches.length, 0, 'confirmation starts over after more ads');
+    s.Play_AdHoldChanged(0, false);
+    checkEqual(s.timers.size, 0, 'natural resume cancels further polling');
+})();
+
+for (const cancel of [
+    s => s.Play_AdHoldChanged(0, false),
+    s => s.Play_loadDataId++,
+    s => s.Play_data.data[6] = 'other',
+    s => s.Play_data.playlist = 'replacement',
+    s => s.Play_isOn = false,
+    s => s.Play_isEndDialogVisible = () => true,
+    s => s.Settings_Obj_default = () => 0,
+    s => s.use_proxy = true
+]) {
+    const s = heldPlayer();
+    for (const c of s.probes()) replyHeld(s, c, 100);
+    s.tick();
+    replyHeld(s, s.probes()[0], 101);
+    cancel(s);
+    for (const c of s.probes()) replyHeld(s, c, 102);
+    checkEqual(s.switches.length, 0, 'no stale switch after ' + cancel);
+    checkEqual(s.timers.size, 0, 'no timer after ' + cancel);
+}
+
+(function () {
+    const s = heldPlayer();
+    const stale = s.probes();
+    s.tick(7000);
+    checkEqual(s.Play_AdRecheck, null, 'lost callbacks cannot keep recovery alive forever');
+    for (const c of stale) replyHeld(s, c, 10);
+    checkEqual(s.timers.size, 0, 'lost callbacks cannot restart polling');
+    const q = heldPlayer({buffered: true});
+    q.Play_AdRecheck.candidates.forEach(c => c.expires = 1);
+    q.Play_AdHoldChanged(0, true);
+    checkEqual(q.probes().length, 0, 'never use expired masters');
+})();
+
+(function () {
+    const s = heldPlayer();
+    const header = '#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:0\n';
+    const segment = '#EXTINF:2.000,live\n#EXT-X-PROGRAM-DATE-TIME:2026-12-12T12:00:00Z\nsegment.ts\n';
+    const live = header + segment.repeat(2);
+    checkEqual(s.PlayHLS_AdLiveSequence(live), 0, 'sequence zero and segment metadata are valid');
+    for (const invalid of [
+        '<html>error</html>',
+        '#EXTM3U\n' + segment.repeat(2),
+        header + '#EXT-X-SCTE35-OUT:30\n' + segment.repeat(2),
+        live + '#EXT-X-ENDLIST\n',
+        live + '#EXTINF:2.0,live\n',
+        live + '#EXTINF:2.0,DCM|123\nad.ts\n',
+        live + '#EXT-X-DATERANGE:CLASS="twitch-stitched-ad"\n'
+    ]) checkEqual(s.PlayHLS_AdLiveSequence(invalid), null, 'cannot resume from an invalid or interrupted window');
+    s.Settings_Obj_default = () => 1;
+    checkEqual(s.PlayHLS_AdLiveSequence(live), null, 'honor the longer startup window with Buffer through ads');
+    checkEqual(s.PlayHLS_AdLiveSequence(live + segment.repeat(2)), 0, 'enough live segments to restart with the buffer');
+})();
+
 console.log(passed + ' ad probe checks passed');

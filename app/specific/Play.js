@@ -796,6 +796,7 @@ function Play_loadData(synchronous, keepCurrentOnAds) {
     //Main_Log('Play_loadData');
 
     if (Main_IsOn_OSInterface) {
+        Play_AdRecheckStop();
         Play_loadDataId = new Date().getTime();
 
         //keepCurrentOnAds: a reload of the stream already playing (ad escape, quality restore)
@@ -837,6 +838,14 @@ var Play_AdBlockReloadLast = 0;
 var Play_AdBlockReloadLastPlaylist = null;
 var Play_AdBlockReloadRound = 0;
 var Play_AdBlockReloadSuppressUntil = 0;
+//Only player 0 can use a recovered backup. A new load or a natural resume retires
+//its pending probes before they can interrupt the new picture.
+var Play_AdRecheck = null;
+function Play_AdRecheckStop() {
+    if (Play_AdRecheck) Main_clearTimeout(Play_AdRecheck.timer);
+    Play_AdRecheck = null;
+}
+
 //Ad hold state per player position (see Play_AdHoldChanged) and when the last hold ended
 var Play_AdHeld = {};
 var Play_AdHoldEndedAt = 0;
@@ -966,7 +975,12 @@ function Play_AdHoldChanged(position, held) {
     //The stream of player 0 froze while an ad free session was kept for this break: the break
     //outlasted the buffer after all, switch to it now. The kept session is player 0's, the one
     //the escape rounds reload, another player's freeze says nothing about it
-    if (held && position === 0) Play_AdCleanSwitch();
+    if (position === 0) {
+        if (held) {
+            Play_AdCleanSwitch();
+            if (Play_AdRecheck && !Play_AdRecheck.timer) PlayHLS_AdRecheckPoll(Play_AdRecheck);
+        } else Play_AdRecheckStop();
+    }
 
     OSInterface_SetAdHoldLabel(position, held ? STR_AD_IN_PROGRESS : '');
 }
