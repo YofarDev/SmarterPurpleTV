@@ -23,9 +23,15 @@ var version = {
     VersionBase: '3.0',
     publishVersionCode: 410, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
     ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/410/SmarterPurpleTV_3_0_410.apk',
-    WebVersion: 'December 10 2026',
-    WebTag: 823, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+    WebVersion: 'December 12 2026',
+    WebTag: 824, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
     changelog: [
+        {
+            title: 'December 12 2026 (Web 824)',
+            changes: [
+                'Fix: with "Auto claim drops" on, a finished drop of a game whose account is not linked to Twitch is skipped. Twitch accepted the claim without handing out the drop, so the same claim was sent at every check and with drop notices on the "Drop claimed" notice came back every few minutes for a drop that was never claimed (#67, thanks Dryness)'
+            ]
+        },
         {
             title: 'December 10 2026 (Web 823 / APK 410)',
             changes: [

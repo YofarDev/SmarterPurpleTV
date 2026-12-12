@@ -9967,9 +9967,15 @@
         VersionBase: '3.0',
         publishVersionCode: 410, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
         ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/410/SmarterPurpleTV_3_0_410.apk',
-        WebVersion: 'December 10 2026',
-        WebTag: 823, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+        WebVersion: 'December 12 2026',
+        WebTag: 824, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
         changelog: [
+            {
+                title: 'December 12 2026 (Web 824)',
+                changes: [
+                    'Fix: with "Auto claim drops" on, a finished drop of a game whose account is not linked to Twitch is skipped. Twitch accepted the claim without handing out the drop, so the same claim was sent at every check and with drop notices on the "Drop claimed" notice came back every few minutes for a drop that was never claimed (#67, thanks Dryness)'
+                ]
+            },
             {
                 title: 'December 10 2026 (Web 823 / APK 410)',
                 changes: [
@@ -30174,7 +30180,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
     var PlayAutoClaim_ToastMs = 3500;
 
     var PlayAutoClaim_InventoryQuery =
-        'query Inventory { currentUser { id inventory { dropCampaignsInProgress { id timeBasedDrops { id name requiredMinutesWatched ' +
+        'query Inventory { currentUser { id inventory { dropCampaignsInProgress { id self { isAccountConnected } timeBasedDrops { id name requiredMinutesWatched ' +
         'self { isClaimed currentMinutesWatched dropInstanceID hasPreconditionsMet } } } } } }';
     var PlayAutoClaim_ClaimDropMutation = 'mutation ClaimDrop($input: ClaimDropRewardsInput!) { claimDropRewards(input: $input) { status } }';
 
@@ -30295,6 +30301,9 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             drop;
 
         for (i; i < len; i++) {
+            //Game account not linked: Twitch accepts the claim but the drop stays unclaimed, so every check would claim and announce it again
+            if (campaigns[i].self && campaigns[i].self.isAccountConnected === false) continue;
+
             drops = campaigns[i].timeBasedDrops || [];
 
             for (j = 0; j < drops.length; j++) {
