@@ -9968,8 +9968,14 @@
         publishVersionCode: 410, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
         ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/410/SmarterPurpleTV_3_0_410.apk',
         WebVersion: 'December 12 2026',
-        WebTag: 824, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+        WebTag: 825, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
         changelog: [
+            {
+                title: 'December 12 2026 (Web 825)',
+                changes: [
+                    'Improvement: with Block ads on, opening a stream and switching to a stream without ads can be faster. The player checks up to three video qualities at once.'
+                ]
+            },
             {
                 title: 'December 12 2026 (Web 824)',
                 changes: [
@@ -37099,6 +37105,9 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
     var PlayHLS_AdRetryAnon = false;
     //Preroll retry state per playback load (keyed by checkResult): {original, attempt, current}
     var PlayHLS_AdRetryStates = {};
+    //Leave room in the shared APK dispatcher for the player, chat and other streams.
+    var PlayHLS_AdProbeLimit = 3;
+    var PlayHLS_AdProbeId = 0;
     //Load id of a reload of the stream already playing (an ad escape round or a quality restore,
     //see Play_loadData), 0 for a normal open. When every player type serves ads, that reload keeps
     //the current playback instead of switching to a new session full of ads
@@ -37728,27 +37737,42 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         }
 
         state.variants = variants;
+        state.pending = {};
+        state.nextVariant = 0;
+        state.remaining = variants.length;
 
         PlayHLS_AdLog('probing for ads, the ' + state.type + ' session (' + variants.length + ' variants)');
 
-        OSInterface_XmlHttpGetFull(
-            variants[0], //String urlString
-            DefaultHttpGetTimeout, //int timeout
-            null, //String postMessage
-            null, //String Method
-            null, //String JsonHeadersArray
-            'PlayHLS_AdProbeResult', //String callback
-            checkResult, //long checkResult
-            check_1, //String check_1 isLive
-            '0', //String check_2 useProxy (the probe never uses a proxy)
-            check_3, //String check_3 channel
-            '1', //String check_4 probe slot (1-based variant index)
-            check_5, //String check_5 CheckId_x
-            callBackSuccess, //String callBackSuccess
-            null //String callBackError
-        );
+        for (var i = 0; i < Math.min(PlayHLS_AdProbeLimit, variants.length); i++) {
+            PlayHLS_AdProbeNext(state, checkResult, check_1, check_3, check_5, callBackSuccess);
+        }
 
         return true;
+    }
+
+    function PlayHLS_AdProbeNext(state, checkResult, check_1, check_3, check_5, callBackSuccess) {
+        //Retries reuse checkResult. Give each request its own id so a late reply cannot
+        //complete a variant of the next master, even when it occupies the same slot.
+        var id = String(++PlayHLS_AdProbeId);
+        var index = state.nextVariant++;
+
+        state.pending[id] = index + 1;
+        OSInterface_XmlHttpGetFull(
+            state.variants[index],
+            DefaultHttpGetTimeout,
+            null,
+            null,
+            null,
+            'PlayHLS_AdProbeResult',
+            checkResult,
+            check_1,
+            '0',
+            check_3,
+            id,
+            check_5,
+            callBackSuccess,
+            null
+        );
     }
 
     //Whether the ads of a media playlist are over: Twitch keeps a finished ad and its markers at the
@@ -37790,17 +37814,15 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
     function PlayHLS_AdProbeResult(result, checkResult, check_1, check_2, check_3, check_4, check_5, callBackSuccess) {
         var state = PlayHLS_AdRetryStates[checkResult];
 
-        //Not a probe of this flow (stale or marked otherwise), ignore it
-        if (typeof state === 'undefined' || state === null) return;
+        if (!state || !state.pending || !Object.prototype.hasOwnProperty.call(state.pending, check_4)) return;
 
-        var slot = parseInt(check_4, 10);
-
-        if (isNaN(slot) || slot < 1) return;
+        var slot = state.pending[check_4];
+        delete state.pending[check_4];
+        state.remaining--;
 
         var live = check_1 === '1' && check_2 !== '1';
         var status = 0;
         var hasAds = false;
-        var playlist = '';
 
         try {
             var response = JSON.parse(result);
@@ -37808,7 +37830,6 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             //'#EXT-X-CUE-OUT' is the SCTE-35 bracket some edge nodes emit without the
             //'stitched' DATERANGE, so a pure-SCTE pod must still count as ads
             status = response.status;
-            playlist = response.responseText;
             hasAds =
                 live &&
                 status === 200 &&
@@ -37822,26 +37843,13 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
 
         PlayHLS_AdLog('probe variant ' + slot + '/' + state.variants.length + ' http ' + status + (hasAds ? ' found ads' : ' no ads'));
 
-        if (!hasAds && slot < state.variants.length) {
-            OSInterface_XmlHttpGetFull(
-                state.variants[slot], //String urlString (slot is 1-based)
-                DefaultHttpGetTimeout, //int timeout
-                null, //String postMessage
-                null, //String Method
-                null, //String JsonHeadersArray
-                'PlayHLS_AdProbeResult', //String callback
-                checkResult, //long checkResult
-                check_1, //String check_1 isLive
-                '0', //String check_2 useProxy (the probe never uses a proxy)
-                check_3, //String check_3 channel
-                String(slot + 1), //String check_4 next probe slot
-                check_5, //String check_5 CheckId_x
-                callBackSuccess, //String callBackSuccess
-                null //String callBackError
-            );
-
+        if (!hasAds && state.remaining) {
+            if (state.nextVariant < state.variants.length) PlayHLS_AdProbeNext(state, checkResult, check_1, check_3, check_5, callBackSuccess);
             return;
         }
+
+        //The first hit retires all outstanding requests before a cached retry can start.
+        state.pending = null;
 
         if (!hasAds) {
             //Ad free (or unknowable), play this playlist

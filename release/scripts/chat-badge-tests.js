@@ -434,6 +434,8 @@ function runChecks(factory, check) {
         h.s.Chat_GlobalBadges = {};
         h.s.PlayHLS_AdRetryStates[99] = {
             variants: ['fixture'],
+            pending: {1: 1},
+            remaining: 1,
             current: JSON.stringify({status: 200, checkResult: 99, url: 'fixture-stream', responseText: '#EXTM3U'})
         };
         h.s.PlayHLS_AdProbeResult(JSON.stringify({status: 200, responseText: '#EXTM3U'}), 99, '1', '0', 'fixture', '1', '0', 'Play_loadDataResult');

@@ -24,8 +24,14 @@ var version = {
     publishVersionCode: 410, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
     ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/410/SmarterPurpleTV_3_0_410.apk',
     WebVersion: 'December 12 2026',
-    WebTag: 824, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+    WebTag: 825, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
     changelog: [
+        {
+            title: 'December 12 2026 (Web 825)',
+            changes: [
+                'Improvement: with Block ads on, opening a stream and switching to a stream without ads can be faster. The player checks up to three video qualities at once.'
+            ]
+        },
         {
             title: 'December 12 2026 (Web 824)',
             changes: [

@@ -131,7 +131,10 @@ function makeSandbox() {
 //Respond to the newest request as if it were a variant playlist probe; ads is false, or how many
 //seconds of ad the probed playlist holds (a 2 s preroll by default)
 function respondProbe(s, ads) {
-    const call = s.lastCall;
+    const call = s.OSInterface_calls.slice().reverse().find(c => {
+        const state = s.PlayHLS_AdRetryStates[c.args[6]];
+        return c.args[5] === 'PlayHLS_AdProbeResult' && state && state.pending && state.pending[c.args[10]];
+    });
     assert.ok(call, 'probe request expected');
     let text = '#EXTM3U\n#EXTINF:2.000,live\nhttps://host/live.ts\n';
     if (ads) {
@@ -165,32 +168,46 @@ function startMainProbe(s, result) {
     return s.PlayHLS_AdCheckOrRetry(result || masterResult, 'chk', '1', 'chan', '9', 'Play_loadDataResult');
 }
 
-//All variants clean: every variant is probed in order, then playback proceeds
+//Six qualities take two waves with equal network times. Slow replies cannot block refill.
 (function () {
     const s = makeSandbox();
-    checkEqual(startProbe(s), true, 'clean flow: caller waits for the probe');
-    checkEqual(s.lastCall.url, 'https://host/v1/playlist/v1.m3u8', 'probe starts at the first variant');
-    checkEqual(s.lastCall.args[10], '1', 'probe slot is 1-based');
-    respondProbe(s, false);
-    checkEqual(s.lastCall.url, 'https://host/v1/playlist/v2.m3u8', 'second variant probed after a clean first');
-    checkEqual(s.lastCall.args[10], '2', 'probe slot advances');
-    respondProbe(s, false);
-    checkEqual(s.lastCall.url, 'https://host/v1/playlist/v3.m3u8', 'third variant probed after a clean second');
-    respondProbe(s, false);
-    checkEqual(s.finished, masterResult, 'clean master handed to playback');
-    checkEqual(s.OSInterface_calls.length, 3, 'no request beyond the variant list');
+    const six = JSON.stringify({status: 200, responseText: master + master.replace(/host/g, 'other')});
+    checkEqual(startMainProbe(s, six), true, 'caller waits for probes');
+    checkEqual(s.OSInterface_calls.length, 3, 'three probes in flight');
+    function answer(i) {
+        const args = s.OSInterface_calls[i].args;
+        s[args[5]](JSON.stringify({status: 200, responseText: '#EXTM3U'}), ...args.slice(6, 13));
+    }
+    answer(1);
+    answer(1);
+    checkEqual(s.OSInterface_calls.length, 4, 'duplicate reply cannot refill twice');
+    [2, 0, 5, 3].forEach(answer);
+    checkEqual(s.finished, undefined, 'wait for the last outstanding variant');
+    checkEqual(new Set(s.OSInterface_calls.map(c => c.url)).size, 6, 'every quality checked');
+    answer(4);
+    checkEqual(s.finished, six, 'clean master handed to playback');
+    checkEqual(s.OSInterface_calls.length, 6, 'no extra calls');
 })();
 
-//A dirty middle variant: probing stops there and the player type rotates
+//A single dirty variant advances immediately. Old replies must not affect a retry.
 (function () {
     const s = makeSandbox();
     startProbe(s);
-    respondProbe(s, false);
-    respondProbe(s, true); //v2 carries ads
+    const late = s.OSInterface_calls[0].args;
+    const dirty = JSON.stringify({status: 200, responseText: '#EXT-X-CUE-OUT:30'});
+    respondProbe(s, true);
     checkEqual(s.lastCall.url, 'https://gql.twitch.tv/gql', 'dirty variant hands off to the token retry');
-    checkEqual(String(s.lastCall.args[2]).indexOf('"playerType":"embed"') !== -1, true, 'retry rotates to the embed player type');
-    checkEqual(s.finished, undefined, 'playback did not start on a dirty master');
-    checkEqual(s.OSInterface_calls.length, 3, 'variants after the dirty one are not probed');
+    checkEqual(String(s.lastCall.args[2]).indexOf('"playerType":"embed"') !== -1, true, 'retry rotates to embed');
+    s[late[5]](dirty, ...late.slice(6, 13));
+    checkEqual(s.OSInterface_calls.length, 4, 'only one retry while fetching token');
+    startProbe(s);
+    s[late[5]](dirty, ...late.slice(6, 13));
+    checkEqual(s.OSInterface_calls.length, 7, 'old hit cannot rotate new master');
+    respondProbe(s, false);
+    respondProbe(s, false);
+    checkEqual(s.finished, undefined, 'old reply cannot count toward new master');
+    respondProbe(s, false);
+    checkEqual(s.finished, masterResult, 'retry completes normally');
 })();
 
 //The autoplay (360p) last resort is accepted without probing
@@ -211,7 +228,7 @@ function startMainProbe(s, result) {
     s.PlayHLS_AdKeepCurrentId = 'chk';
     s.PlayHLS_AdRetryStates['chk'] = {original: masterResult, attempt: 4, current: masterResult};
     checkEqual(startProbe(s), true, 'reload autoplay flow takes over the caller');
-    checkEqual(s.lastCall.url, 'https://host/v1/playlist/v1.m3u8', 'reload probes the autoplay master');
+    checkEqual(s.lastCall.url, 'https://host/v1/playlist/v3.m3u8', 'reload probes the autoplay master');
     respondProbe(s, true);
     checkEqual(s.finished, undefined, 'autoplay with ads is not handed to playback on a reload');
     checkEqual(s.kept, 1, 'reload with ads everywhere keeps the current playback');
@@ -888,7 +905,7 @@ const userHeaders = '[]';
     checkEqual(s.kept, 1, 'the signed-out session stays');
     checkEqual(s.PlayHLS_AdMainAnon, true, 'still on it');
     checkEqual(s.delays[1], 15000, 'looked at again after 15s');
-    checkEqual(s.lastCall.url, 'https://host/v1/playlist/v1.m3u8', 'no other session is minted for the restore');
+    checkEqual(s.lastCall.url, 'https://host/v1/playlist/v3.m3u8', 'no other session is minted for the restore');
 
     s.timeouts.shift()();
     id = s.PlayHLS_AdRestoreLoadId;
