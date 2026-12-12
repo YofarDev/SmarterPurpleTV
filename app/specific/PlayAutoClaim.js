@@ -39,7 +39,7 @@ var PlayAutoClaim_NoticeWaitMs = 1000;
 var PlayAutoClaim_ToastMs = 3500;
 
 var PlayAutoClaim_InventoryQuery =
-    'query Inventory { currentUser { id inventory { dropCampaignsInProgress { id timeBasedDrops { id name requiredMinutesWatched ' +
+    'query Inventory { currentUser { id inventory { dropCampaignsInProgress { id self { isAccountConnected } timeBasedDrops { id name requiredMinutesWatched ' +
     'self { isClaimed currentMinutesWatched dropInstanceID hasPreconditionsMet } } } } } }';
 var PlayAutoClaim_ClaimDropMutation = 'mutation ClaimDrop($input: ClaimDropRewardsInput!) { claimDropRewards(input: $input) { status } }';
 
@@ -157,6 +157,9 @@ function PlayAutoClaim_DropsCheckSuccess(obj, key, id) {
         drop;
 
     for (i; i < len; i++) {
+        //Game account not linked: Twitch accepts the claim but the drop stays unclaimed, so every check would claim and announce it again
+        if (campaigns[i].self && campaigns[i].self.isAccountConnected === false) continue;
+
         drops = campaigns[i].timeBasedDrops || [];
 
         for (j = 0; j < drops.length; j++) {
