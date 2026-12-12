@@ -178,6 +178,21 @@ check(
     'off: zero-width 7tv emote uses its still image'
 );
 check(html.indexOf('https://cheer/dark/static/100/4.png') !== -1 && html.indexOf('/animated/') === -1, 'off: cheermote uses the static tier');
+
+//@mentions: only an @name starting a word is wrapped, the rest goes through the (escaping) parse
+{
+    const parse = s.twemoji.parse;
+    s.twemoji.parse = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const m = s.extraMessageTokenize('@Domingo, gg mail a@b.com https://x.tv/@foo @<b> @' + 'a'.repeat(26) + ' @x_1<i> Dance', 0, 0, null, true);
+    s.twemoji.parse = parse;
+    check(
+        m.indexOf('<span class="chat_mention">@Domingo</span>, gg mail a@b.com https://x.tv/@foo @&lt;b&gt; @aaa') === 0,
+        'mention: only the leading @name is wrapped, punctuation kept outside'
+    );
+    check(m.split('chat_mention').length === 3, 'mention: email, url, bare @ and 26 char names are not wrapped');
+    check(m.indexOf('<span class="chat_mention">@x_1</span>&lt;i&gt;') !== -1, 'mention: text after the name is escaped');
+    check(m.indexOf('emoticon') !== -1, 'mention: emotes still render');
+}
 check(s.emoteURL('25').indexOf('/emoticons/v2/25/static/dark/2.0') !== -1, 'off: twitch emotes use the static format');
 
 //Stills are first frames, empty for emotes that animate in: each still is checked once, a blank one

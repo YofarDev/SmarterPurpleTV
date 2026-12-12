@@ -163,14 +163,34 @@ function extraMessageTokenize(message, chat_number, bits, previewsEmote, noUse) 
                     : zeroWidth(retArray[retArray.length - 1], zero);
             } else if (emote) {
                 retArray.push(emoteDiv(emote));
+            } else if (!i && skipEscape) {
+                retArray.push(SplittedMessage[i]);
             } else {
-                //parse with dontremove false escapes html itself, mescape is not needed before it
-                retArray.push(!i && skipEscape ? SplittedMessage[i] : twemoji.parse(SplittedMessage[i], false, true));
+                retArray.push(chatMention(SplittedMessage[i]));
             }
         }
     }
 
     return retArray.join(' ') + (bits ? ' ' + bits + ' bits' : '');
+}
+
+//@username at the start of a word, Twitch logins are 1 to 25 of [A-Za-z0-9_]
+//Words split on spaces, so a@b.com or https://x.tv/@foo never start with @
+var chatMentionRegex = /^@([A-Za-z0-9_]{1,25})(?![A-Za-z0-9_])/;
+
+function chatMention(word) {
+    var match = chatMentionRegex.exec(word);
+
+    //parse with dontremove false escapes html itself, mescape is not needed before it
+    if (!match) return twemoji.parse(word, false, true);
+
+    //the matched name has only [A-Za-z0-9_], safe as html, the rest (punctuation...) is escaped by parse
+    return (
+        '<span class="chat_mention">' +
+        match[0] +
+        '</span>' +
+        (word.length > match[0].length ? twemoji.parse(word.slice(match[0].length), false, true) : '')
+    );
 }
 
 function zeroWidth(parent, zero) {
