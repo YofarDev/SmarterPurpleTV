@@ -694,7 +694,7 @@ function PlayHLS_AdProbeNext(state, checkResult, check_1, check_3, check_5, call
 //head of the playlist for about 30 seconds while live content queues up behind it. The apk filter
 //strips them, so the session is as good as an ad free one once enough live segments follow
 //Twitch's live marker. A new player needs two to start on, with "Buffer through ads" it starts
-//6.5 seconds into the window (AD_SHIELD_START_MS) and needs four. Cue brackets have no such
+//6.5 seconds into the window on APK 408–410 and needs four. APK 411 adapts to the available window. Cue brackets have no such
 //marker, those always count as ads
 function PlayHLS_AdIsOver(playlist, recheck) {
     if (Main_A_includes_B(playlist, '#EXT-X-CUE-OUT') || Main_A_includes_B(playlist, '#EXT-X-SCTE35-OUT')) return false;
@@ -733,7 +733,7 @@ function PlayHLS_AdIsOver(playlist, recheck) {
 
     if (waitingForUri || liveSegments < 2) return false;
 
-    return liveSegments >= 4 || !PlayHLS_AdApkHasShield() || Settings_Obj_default('ad_shield') !== 1;
+    return liveSegments >= 4 || PlayHLS_AdApkNumber() >= 411 || !PlayHLS_AdApkHasShield() || Settings_Obj_default('ad_shield') !== 1;
 }
 
 function PlayHLS_AdProbeResult(result, checkResult, check_1, check_2, check_3, check_4, check_5, callBackSuccess) {

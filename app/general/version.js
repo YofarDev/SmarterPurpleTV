@@ -21,11 +21,20 @@
 //Spacing for release maker not trow errors from jshint
 var version = {
     VersionBase: '3.0',
-    publishVersionCode: 410, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
-    ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/410/SmarterPurpleTV_3_0_410.apk',
+    publishVersionCode: 411, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
+    ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/411/SmarterPurpleTV_3_0_411.apk',
     WebVersion: 'December 12 2026',
-    WebTag: 826, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+    WebTag: 827, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
     changelog: [
+        {
+            title: 'December 12 2026 (Web 827 / APK 411)',
+            changes: [
+                'New: with Buffer through ads enabled, the default buffer is now 10 seconds. Choose 1 to 30 seconds in one-second steps under Ad buffer length. Your on/off choice is preserved.',
+                'APK: the player measures the target from the live edge instead of the start of the playlist. Requires APK 411, older versions keep the previous buffer.',
+                'Ads: with APK 411, the switch to an ad-free session now happens about 3 seconds before the buffer runs out instead of after the picture freezes.',
+                'Chat: @username mentions in messages are now slightly greyed out.'
+            ]
+        },
         {
             title: 'December 12 2026 (Web 826)',
             changes: [

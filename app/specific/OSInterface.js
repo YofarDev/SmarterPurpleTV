@@ -970,6 +970,11 @@ function OSInterface_SetAdFilter(enable) {
     if (Main_IsOn_OSInterface) Android.SetAdFilter(enable);
 }
 
+//public void SetAdShieldSeconds(int seconds)
+function OSInterface_SetAdShieldSeconds(seconds) {
+    if (Main_IsOn_OSInterface && PlayHLS_AdApkNumber() >= 411) Android.SetAdShieldSeconds(seconds);
+}
+
 //public void SetAdShield(boolean enable)
 //enable enable disable
 //Android specific: true, APK 408 or newer

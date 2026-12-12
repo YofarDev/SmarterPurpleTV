@@ -76,6 +76,7 @@ import androidx.media3.common.Metadata;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
+import androidx.media3.common.Timeline;
 import androidx.media3.common.Player.PositionInfo;
 import androidx.media3.common.TrackGroup;
 import androidx.media3.common.TrackSelectionOverride;
@@ -206,8 +207,8 @@ public class PlayerActivity extends Activity {
     private long SpeedCounter = 0L;
     private int mLowLatency = 0;
     private int mLowLatencyVod = 7;
-    //The ad shield (see AD_SHIELD_START_MS), set by the web side through SetAdShield
-    private boolean mAdShield = false;
+    //The ad shield (see AdShieldStart), set by the web side through SetAdShield
+    private volatile boolean mAdShield = false;
     private boolean speedAdjustment = false;
     private boolean AlreadyStarted;
     private boolean onCreateReady;
@@ -316,6 +317,7 @@ public class PlayerActivity extends Activity {
         boolean adShieldSlowed;
         //What the ad shield last saw buffered ahead of this player, a new start begins below any
         //real value so its first tick tells the buffer as still loading
+        boolean adShieldStartPending;
         long adShieldBufferedMs = -2000;
         //The playback speed the web side asked for, the ad shield leaves anything but normal alone
         float playbackSpeed = 1f;
@@ -622,11 +624,13 @@ public class PlayerActivity extends Activity {
         PlayerObj[PlayerObjPosition].adShieldBufferedMs = PlayerObj[4].adShieldBufferedMs;
         PlayerObj[PlayerObjPosition].playbackSpeed = PlayerObj[4].playbackSpeed;
         PlayerObj[PlayerObjPosition].adResumeOffsetMs = C.TIME_UNSET;
+        PlayerObj[PlayerObjPosition].adShieldStartPending = AdShieldApplies(PlayerObjPosition) && !previewHeld;
         AdShieldScheduleTick();
 
         ExoPlayer tempPlayer = PlayerObj[PlayerObjPosition].player;
         PlayerObj[PlayerObjPosition].player = PlayerObj[4].player;
         PlayerObj[4].player = tempPlayer;
+        AdShieldStart(PlayerObjPosition);
 
         PlayerObj[PlayerObjPosition].playerView.setPlayer(PlayerObj[PlayerObjPosition].player);
         PlayerObj[PlayerObjPosition].player.setPlayWhenReady(!PlayerObj[PlayerObjPosition].adHold);
@@ -809,7 +813,7 @@ public class PlayerActivity extends Activity {
     }
 
     //The low latency mode of a live player starting on a main position: none for a shielded one,
-    //it starts where the ad shield wants it (see AD_SHIELD_START_MS) and the player's own live
+    //it starts where the ad shield wants it (see AdShieldStart) and the player's own live
     //offset logic must not pull it back towards the edge
     private int getLowLatency(int Type, int position) {
         return AdShieldApplies(Type, position) ? 0 : getLowLatency(Type);
@@ -2648,16 +2652,8 @@ public class PlayerActivity extends Activity {
     //only at the window end is not the break yet, a few seconds of live content may still arrive
     private static final long AD_HOLD_STALL_MS = 1000;
 
-    //The ad shield. A live main player starts this far past the head of the playlist window instead
-    //of near the live edge, so the stream buffered ahead covers an ad break: the filter strips the
-    //ads and slides the window, a break up to about this size is skipped without a freeze and a
-    //longer one only freezes for what is left of it
-    //In milliseconds like every position this fork's setMediaSource takes
-    private static final long AD_SHIELD_START_MS = 6500;
-    //A shielded player back near the live edge, after a freeze that outlasted its buffer or as a
-    //preview taken over as the main player, plays slightly slower until it is this far behind the
-    //edge again, at normal speed once it is AD_SHIELD_MARGIN_MS further back
-    private static final long AD_SHIELD_TARGET_MS = 20000;
+    //Target measured back from the live window end, independent of playlist length.
+    private volatile long adShieldTargetMs = 10000;
     private static final long AD_SHIELD_MARGIN_MS = 2000;
     private static final float AD_SHIELD_REARM_SPEED = 0.95f;
 
@@ -2753,8 +2749,9 @@ public class PlayerActivity extends Activity {
 
     //Where a player starts. Its resume position, or for a live main player what the ad filter
     //wants: after an ad hold the first live segment past the ads (see AdHoldEnd), otherwise with
-    //the ad shield on a little past the head of the window (see AD_SHIELD_START_MS)
+    //the ad shield on at the requested distance from live (see AdShieldStart)
     private long AdStartPositionMs(int position) {
+        PlayerObj[position].adShieldStartPending = false;
         //A reset during an ad hold stays paused on the first frame of the freeze playlist (see
         //SetupPlayer), a single segment: there is nothing to start past its head for
         if (PlayerObj[position].adHold) return C.TIME_UNSET;
@@ -2764,7 +2761,20 @@ public class PlayerActivity extends Activity {
 
         if (resumeOffsetMs != C.TIME_UNSET) return resumeOffsetMs;
 
-        return PlayerObj[position].ResumePosition == C.TIME_UNSET && AdShieldApplies(position) ? AD_SHIELD_START_MS : PlayerObj[position].ResumePosition;
+        PlayerObj[position].adShieldStartPending = PlayerObj[position].ResumePosition == C.TIME_UNSET && AdShieldApplies(position);
+        return PlayerObj[position].ResumePosition;
+    }
+
+    //Only the first real HLS timeline knows the window length. Never seek on later
+    //refreshes, during a hold, or over the explicit post-break resume offset.
+    private void AdShieldStart(int position) {
+        if (!PlayerObj[position].adShieldStartPending || PlayerObj[position].player == null) return;
+        long duration = PlayerObj[position].player.getDuration();
+        if (duration <= 0) return;
+        PlayerObj[position].adShieldStartPending = false;
+        if (AdShieldApplies(position) && !PlayerObj[position].adHold) {
+            PlayerObj[position].player.seekTo(Math.max(0L, duration - adShieldTargetMs));
+        }
     }
 
     //The ad filter can no longer hide a midroll on a playlist: ask the web side to reload the
@@ -2783,7 +2793,7 @@ public class PlayerActivity extends Activity {
 
     //Keeps the buffer of a shielded player deep. One that got back near the live edge, after a
     //freeze that outlasted its buffer or as a preview taken over as the main player, plays slightly
-    //slower until AD_SHIELD_TARGET_MS of stream is buffered ahead again, then at normal speed
+    //slower until adShieldTargetMs of stream is buffered ahead again, then at normal speed
     private final Runnable AdShieldTickRunnable = this::AdShieldTick;
 
     private void AdShieldScheduleTick() {
@@ -2818,8 +2828,9 @@ public class PlayerActivity extends Activity {
 
             if (loading) continue;
 
-            if (bufferedMs < AD_SHIELD_TARGET_MS) AdShieldSlow(i, true);
-            else if (bufferedMs >= AD_SHIELD_TARGET_MS + AD_SHIELD_MARGIN_MS) AdShieldSlow(i, false);
+            //Allow a segment of variation as the live window advances.
+            if (bufferedMs >= adShieldTargetMs) AdShieldSlow(i, false);
+            else if (bufferedMs < Math.max(adShieldTargetMs / 2, adShieldTargetMs - AD_SHIELD_MARGIN_MS)) AdShieldSlow(i, true);
         }
 
         if (again) MainThreadHandler.postDelayed(AdShieldTickRunnable, 5000);
@@ -3128,6 +3139,11 @@ public class PlayerActivity extends Activity {
         @JavascriptInterface
         public void SetAdFilter(boolean enable) {
             AdPlaylistFilter.setEnabled(enable);
+        }
+
+        @JavascriptInterface
+        public void SetAdShieldSeconds(int seconds) {
+            adShieldTargetMs = Math.max(1, Math.min(30, seconds)) * 1000L;
         }
 
         @JavascriptInterface
@@ -4454,6 +4470,13 @@ public class PlayerActivity extends Activity {
                     LoadUrlWebView("javascript:smartTwitchTV.Play_UpdateDuration(" + PlayerObj[0].player.getDuration() + ")");
                 }
                 fadePreviewReveal(PlayerObj[position].playerView);
+            }
+        }
+
+        @Override
+        public void onTimelineChanged(Timeline timeline, int reason) {
+            if (reason == Player.TIMELINE_CHANGE_REASON_SOURCE_UPDATE && PlayerObj[position].Listener == this) {
+                AdShieldStart(position);
             }
         }
 

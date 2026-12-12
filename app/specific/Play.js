@@ -812,6 +812,8 @@ function Play_loadData(synchronous, keepCurrentOnAds) {
             Play_AdHoldEndedAt = 0;
             //Neither does an ad free session kept for the previous one
             Play_AdCleanSession = null;
+            Play_AdCleanTimerStop();
+            Play_AdCleanSwitchAt = 0;
             //Or a clean look at its signed-in session
             PlayHLS_AdRestoreCleanAt = 0;
         }
@@ -917,6 +919,31 @@ function Play_AdEscapeWith(session) {
 var Play_AdCleanSession = null;
 //How long it is kept, no longer than the master playlist cache keeps its session
 var Play_AdCleanSessionTtl = 90000;
+//The switch to a kept session does not wait for the freeze when the apk keeps a known buffer
+//(APK 411, "Ad buffer length"): it runs this long before that buffer would run out, the new
+//session takes about a second to start, a freeze would cost the detection on top of that
+var Play_AdCleanLeadMs = 3000;
+var Play_AdCleanTimer = null;
+//When the switch to a kept session was asked before any freeze: the round it runs finds the
+//same clean session, it must switch to it instead of keeping it once more
+var Play_AdCleanSwitchAt = 0;
+
+//When to switch to a session kept now, in ms: the buffer the apk keeps minus the lead, or -1
+//to wait for the freeze (an older apk, the shield off, or a buffer too short to gain anything)
+function Play_AdCleanSwitchDelay() {
+    if (PlayHLS_AdApkNumber() < 411 || Settings_Obj_default('ad_shield') !== 1) return -1;
+
+    var delay = (Settings_Obj_default('ad_shield_seconds') + 1) * 1000 - Play_AdCleanLeadMs;
+
+    return delay > 0 ? delay : -1;
+}
+
+function Play_AdCleanTimerStop() {
+    if (Play_AdCleanTimer !== null) {
+        clearTimeout(Play_AdCleanTimer);
+        Play_AdCleanTimer = null;
+    }
+}
 
 //Called by PlayHLS when an escape round finds an ad free session. True when player 0, whose
 //stream the escape rounds reload, is not frozen yet, and the session is kept for the freeze
@@ -925,22 +952,40 @@ var Play_AdCleanSessionTtl = 90000;
 function Play_AdCleanKept(channel, playerType) {
     if (Play_AdHeld[0]) return false;
 
+    if (new Date().getTime() - Play_AdCleanSwitchAt < 10000) {
+        Play_AdCleanSwitchAt = 0;
+        return false;
+    }
+
     Play_AdCleanSession = {channel: channel, type: playerType, at: new Date().getTime()};
+
+    Play_AdCleanTimerStop();
+    var delay = Play_AdCleanSwitchDelay();
+    if (delay >= 0) {
+        Play_AdCleanTimer = setTimeout(function () {
+            Play_AdCleanTimer = null;
+            //Nothing to switch once the player is closed or player 0 froze (that switched already)
+            if (Play_isOn && !Play_AdHeld[0]) Play_AdCleanSwitch('the buffer is running out');
+        }, delay);
+    }
 
     return true;
 }
 
 //The switch to the kept ad free session, without waiting for the next escape round. Its session
 //is still in the master playlist cache, the round only probes it once more
-function Play_AdCleanSwitch() {
+function Play_AdCleanSwitch(why) {
     var kept = Play_AdCleanSession;
     var now = new Date().getTime();
 
     Play_AdCleanSession = null;
+    Play_AdCleanTimerStop();
 
     if (!kept || now - kept.at > Play_AdCleanSessionTtl || kept.channel !== Play_data.data[6]) return;
 
-    PlayHLS_AdLog('the freeze came, switching to the kept ' + kept.type + ' session');
+    PlayHLS_AdLog((why || 'the freeze came') + ', switching to the kept ' + kept.type + ' session');
+
+    Play_AdCleanSwitchAt = why ? now : 0;
 
     Play_AdEscapeWith(kept.type);
 }

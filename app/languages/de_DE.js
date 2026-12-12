@@ -697,6 +697,9 @@ function de_DELang() {
     STR_AD_FILTER_SUMMARY =
         'Wenn aktiviert, werden in den Stream eingefügte Werbespots aus den Wiedergabelisten entfernt. Während einer blockierten Werbung pausiert der Stream kurz und läuft dort weiter, wo die Werbung endet. Das funktioniert direkt mit den Twitch-Servern, ohne Proxy.';
     STR_AD_SHIELD = 'Werbepausen überbrücken';
+    STR_AD_SHIELD_SECONDS = 'Pufferdauer bei Werbung';
+    STR_AD_SHIELD_CUSTOM_SUMMARY =
+        'Bei aktivem „Werbung blockieren“ überbrückt der Puffer kurze Werbepausen. Ein längerer Puffer verzögert das Bild und der Chat kann vorauseilen. Nach einer Pause spielt der Player etwas langsamer, um den Puffer wieder zu füllen.';
     STR_AD_SHIELD_SUMMARY =
         'Bei aktivem „Werbung blockieren“ läuft der Stream etwa 20 Sekunden hinter dem Live-Punkt statt nah daran, sodass eine Werbepause durch den Vorrat im Puffer überbrückt wird: Pausen bis etwa 20 Sekunden werden ohne Standbild übersprungen, bei längeren steht das Bild nur noch für den Rest der Pause. Nach einer längeren Pause spielt der Player etwas langsamer, bis der Puffer wieder aufgebaut ist. Der Chat läuft dann dem Video voraus. Benötigt APK 408, ältere APKs behalten das bisherige Verhalten';
     STR_AD_IN_PROGRESS = 'Werbung läuft';

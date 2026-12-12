@@ -9,6 +9,14 @@ The App is divided in two part, **Apk** and **Web** you can check it version in 
 
 The app has a building update check function, so whenever there is a update a red text will show up bellow the main pages clock, also a short warning will pop on the screen let you know if is a **Apk** or **Web** update.
 
+December 12 2026 (3.0.411)
+==============
+
+* New: with Buffer through ads enabled, the default buffer is now 10 seconds. Choose 1 to 30 seconds in one-second steps under Ad buffer length. Your on/off choice is preserved.
+* APK: the player measures the target from the live edge instead of the start of the playlist. Requires APK 411, older versions keep the previous buffer.
+* Ads: with APK 411, the switch to an ad-free session now happens about 3 seconds before the buffer runs out instead of after the picture freezes.
+* Chat: @username mentions in messages are now slightly greyed out.
+
 December 10 2026 (3.0.410)
 ==============
 

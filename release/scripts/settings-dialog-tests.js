@@ -118,4 +118,29 @@ loadTime.Settings_value.menu_auto_hide.values.forEach((option, index) => {
     check(loadTime.PlayerUI_MenuHideDelay() === delays[option], 'Menu auto-hide option ' + option + ' gives its own delay');
 });
 
+//Seconds are stored one-based, while the options use zero-based indices.
+const shield = loadTime.Settings_value.ad_shield_seconds;
+check(shield.defaultValue === 10, 'default ad buffer is ten seconds');
+check(shield.values.length === 30 && shield.values.every((v, i) => v === i + 1 + ' s'), 'one-second steps from 1 to 30');
+const bridge = fs.readFileSync('app/specific/OSInterface.js', 'utf8');
+vm.runInContext(/function OSInterface_SetAdShieldSeconds[\s\S]*?\n}/.exec(bridge)[0], loadTime);
+let sent, stored;
+Object.assign(loadTime, {
+    Main_IsOn_OSInterface: true,
+    PlayHLS_AdApkNumber: () => 411,
+    Android: {SetAdShieldSeconds: seconds => (sent = seconds)},
+    Main_setItem: (key, value) => (stored = [key, value]),
+    Main_textContent() {},
+    Settings_Setarrows() {},
+    Settings_RowFocusDom() {},
+    Settings_value_keys: ['ad_shield_seconds'],
+    Settings_cursorY: 0
+});
+shield.defaultValue--;
+for (let i = 0; i < 3; i++) loadTime.Settings_handleKeyLeft('ad_shield_seconds');
+check(sent === 7 && stored.join() === 'ad_shield_seconds,7', 'three left presses save and send seven seconds');
+loadTime.PlayHLS_AdApkNumber = () => 410;
+loadTime.Settings_handleKeyRight('ad_shield_seconds');
+check(stored[1] === 8 && sent === 7, 'older APKs never receive the new method');
+
 console.log(checks + ' settings dialog checks passed');

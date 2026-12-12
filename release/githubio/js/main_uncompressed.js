@@ -624,6 +624,8 @@
         STR_AD_FILTER_SUMMARY,
         STR_AD_SHIELD,
         STR_AD_SHIELD_SUMMARY,
+        STR_AD_SHIELD_CUSTOM_SUMMARY,
+        STR_AD_SHIELD_SECONDS,
         STR_AD_IN_PROGRESS,
         STR_MENU_AUTO_HIDE,
         STR_MENU_AUTO_HIDE_SUMMARY,
@@ -1654,6 +1656,9 @@
         STR_AD_FILTER_SUMMARY =
             'Wenn aktiviert, werden in den Stream eingefügte Werbespots aus den Wiedergabelisten entfernt. Während einer blockierten Werbung pausiert der Stream kurz und läuft dort weiter, wo die Werbung endet. Das funktioniert direkt mit den Twitch-Servern, ohne Proxy.';
         STR_AD_SHIELD = 'Werbepausen überbrücken';
+        STR_AD_SHIELD_SECONDS = 'Pufferdauer bei Werbung';
+        STR_AD_SHIELD_CUSTOM_SUMMARY =
+            'Bei aktivem „Werbung blockieren“ überbrückt der Puffer kurze Werbepausen. Ein längerer Puffer verzögert das Bild und der Chat kann vorauseilen. Nach einer Pause spielt der Player etwas langsamer, um den Puffer wieder zu füllen.';
         STR_AD_SHIELD_SUMMARY =
             'Bei aktivem „Werbung blockieren“ läuft der Stream etwa 20 Sekunden hinter dem Live-Punkt statt nah daran, sodass eine Werbepause durch den Vorrat im Puffer überbrückt wird: Pausen bis etwa 20 Sekunden werden ohne Standbild übersprungen, bei längeren steht das Bild nur noch für den Rest der Pause. Nach einer längeren Pause spielt der Player etwas langsamer, bis der Puffer wieder aufgebaut ist. Der Chat läuft dann dem Video voraus. Benötigt APK 408, ältere APKs behalten das bisherige Verhalten';
         STR_AD_IN_PROGRESS = 'Werbung läuft';
@@ -3392,6 +3397,9 @@
         STR_AD_FILTER_SUMMARY =
             "When enabled, ads stitched into the stream are removed from the playback playlists. During a blocked ad the stream pauses briefly and resumes where the ad ended. This works directly with Twitch's servers, no proxy is involved.";
         STR_AD_SHIELD = 'Buffer through ads';
+        STR_AD_SHIELD_SECONDS = 'Ad buffer length';
+        STR_AD_SHIELD_CUSTOM_SUMMARY =
+            'With Block ads on, the player buffers video to keep playing through short breaks. A longer buffer adds delay and chat may run ahead. The player slows slightly to refill the buffer after a break.';
         STR_AD_SHIELD_SUMMARY =
             'With Block ads on, the stream is watched about 20 seconds behind the live edge instead of close to it, so an ad break is covered by what is buffered ahead: a break of up to about 20 seconds is skipped without a freeze and a longer one only freezes for what is left of it. After a longer break the player plays slightly slower until the buffer is rebuilt. Chat then runs ahead of the video. Needs APK 408, older APKs keep the previous behaviour';
         STR_AD_IN_PROGRESS = 'Ads In Progress';
@@ -9120,6 +9128,9 @@
         STR_AD_FILTER_SUMMARY =
             'При увімкненні, видаляється реклама вбудована в стрім. Під час блокування плеєр стає на паузу та відновлюється після реклами. Працює напряму з серверами Twitch без проксі.';
         STR_AD_SHIELD = 'Перечекати рекламу';
+        STR_AD_SHIELD_SECONDS = 'Тривалість буфера для реклами';
+        STR_AD_SHIELD_CUSTOM_SUMMARY =
+            'Якщо ввімкнено блокування реклами, буфер дозволяє дивитися стрім без зупинок під час коротких рекламних пауз. Більший буфер збільшує затримку відео, тому чат може випереджати стрім. Після паузи плеєр трохи сповільнює відтворення, щоб поповнити буфер.';
         STR_AD_SHIELD_SUMMARY =
             'Якщо ввімкнено блокування реклами, відтворення відбувається із затримкою приблизно у 20 секунд відносно прямого ефіру. Завдяки цьому рекламні паузи перекриває вже завантажений буфер: рекламні блоки тривалістю до 20 секунд пропускаються без зупинки відтворення, а в разі довшої реклами, стрім зупиняється лише на час що залишається після використання буфера. Після завершення тривалої рекламної паузи плеєр відтворює стрім дещо повільніше, доки буфер знову не заповниться. У цей період повідомлення в чаті можуть випереджати стрім. Потрібна версія APK 408 або новіша, у старіших версіях зберігається попередня поведінка';
         STR_AD_IN_PROGRESS = 'Триває реклама';
@@ -9965,11 +9976,20 @@
     //Spacing for release maker not trow errors from jshint
     var version = {
         VersionBase: '3.0',
-        publishVersionCode: 410, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
-        ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/410/SmarterPurpleTV_3_0_410.apk',
+        publishVersionCode: 411, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
+        ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/411/SmarterPurpleTV_3_0_411.apk',
         WebVersion: 'December 12 2026',
-        WebTag: 826, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+        WebTag: 827, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
         changelog: [
+            {
+                title: 'December 12 2026 (Web 827 / APK 411)',
+                changes: [
+                    'New: with Buffer through ads enabled, the default buffer is now 10 seconds. Choose 1 to 30 seconds in one-second steps under Ad buffer length. Your on/off choice is preserved.',
+                    'APK: the player measures the target from the live edge instead of the start of the playlist. Requires APK 411, older versions keep the previous buffer.',
+                    'Ads: with APK 411, the switch to an ad-free session now happens about 3 seconds before the buffer runs out instead of after the picture freezes.',
+                    'Chat: @username mentions in messages are now slightly greyed out.'
+                ]
+            },
             {
                 title: 'December 12 2026 (Web 826)',
                 changes: [
@@ -26777,6 +26797,11 @@
         if (Main_IsOn_OSInterface) Android.SetAdFilter(enable);
     }
 
+    //public void SetAdShieldSeconds(int seconds)
+    function OSInterface_SetAdShieldSeconds(seconds) {
+        if (Main_IsOn_OSInterface && PlayHLS_AdApkNumber() >= 411) Android.SetAdShieldSeconds(seconds);
+    }
+
     //public void SetAdShield(boolean enable)
     //enable enable disable
     //Android specific: true, APK 408 or newer
@@ -28505,6 +28530,8 @@
                 Play_AdHoldEndedAt = 0;
                 //Neither does an ad free session kept for the previous one
                 Play_AdCleanSession = null;
+                Play_AdCleanTimerStop();
+                Play_AdCleanSwitchAt = 0;
                 //Or a clean look at its signed-in session
                 PlayHLS_AdRestoreCleanAt = 0;
             }
@@ -28610,6 +28637,31 @@
     var Play_AdCleanSession = null;
     //How long it is kept, no longer than the master playlist cache keeps its session
     var Play_AdCleanSessionTtl = 90000;
+    //The switch to a kept session does not wait for the freeze when the apk keeps a known buffer
+    //(APK 411, "Ad buffer length"): it runs this long before that buffer would run out, the new
+    //session takes about a second to start, a freeze would cost the detection on top of that
+    var Play_AdCleanLeadMs = 3000;
+    var Play_AdCleanTimer = null;
+    //When the switch to a kept session was asked before any freeze: the round it runs finds the
+    //same clean session, it must switch to it instead of keeping it once more
+    var Play_AdCleanSwitchAt = 0;
+
+    //When to switch to a session kept now, in ms: the buffer the apk keeps minus the lead, or -1
+    //to wait for the freeze (an older apk, the shield off, or a buffer too short to gain anything)
+    function Play_AdCleanSwitchDelay() {
+        if (PlayHLS_AdApkNumber() < 411 || Settings_Obj_default('ad_shield') !== 1) return -1;
+
+        var delay = (Settings_Obj_default('ad_shield_seconds') + 1) * 1000 - Play_AdCleanLeadMs;
+
+        return delay > 0 ? delay : -1;
+    }
+
+    function Play_AdCleanTimerStop() {
+        if (Play_AdCleanTimer !== null) {
+            clearTimeout(Play_AdCleanTimer);
+            Play_AdCleanTimer = null;
+        }
+    }
 
     //Called by PlayHLS when an escape round finds an ad free session. True when player 0, whose
     //stream the escape rounds reload, is not frozen yet, and the session is kept for the freeze
@@ -28618,22 +28670,40 @@
     function Play_AdCleanKept(channel, playerType) {
         if (Play_AdHeld[0]) return false;
 
+        if (new Date().getTime() - Play_AdCleanSwitchAt < 10000) {
+            Play_AdCleanSwitchAt = 0;
+            return false;
+        }
+
         Play_AdCleanSession = {channel: channel, type: playerType, at: new Date().getTime()};
+
+        Play_AdCleanTimerStop();
+        var delay = Play_AdCleanSwitchDelay();
+        if (delay >= 0) {
+            Play_AdCleanTimer = setTimeout(function () {
+                Play_AdCleanTimer = null;
+                //Nothing to switch once the player is closed or player 0 froze (that switched already)
+                if (Play_isOn && !Play_AdHeld[0]) Play_AdCleanSwitch('the buffer is running out');
+            }, delay);
+        }
 
         return true;
     }
 
     //The switch to the kept ad free session, without waiting for the next escape round. Its session
     //is still in the master playlist cache, the round only probes it once more
-    function Play_AdCleanSwitch() {
+    function Play_AdCleanSwitch(why) {
         var kept = Play_AdCleanSession;
         var now = new Date().getTime();
 
         Play_AdCleanSession = null;
+        Play_AdCleanTimerStop();
 
         if (!kept || now - kept.at > Play_AdCleanSessionTtl || kept.channel !== Play_data.data[6]) return;
 
-        PlayHLS_AdLog('the freeze came, switching to the kept ' + kept.type + ' session');
+        PlayHLS_AdLog((why || 'the freeze came') + ', switching to the kept ' + kept.type + ' session');
+
+        Play_AdCleanSwitchAt = why ? now : 0;
 
         Play_AdEscapeWith(kept.type);
     }
@@ -37800,7 +37870,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
     //head of the playlist for about 30 seconds while live content queues up behind it. The apk filter
     //strips them, so the session is as good as an ad free one once enough live segments follow
     //Twitch's live marker. A new player needs two to start on, with "Buffer through ads" it starts
-    //6.5 seconds into the window (AD_SHIELD_START_MS) and needs four. Cue brackets have no such
+    //6.5 seconds into the window on APK 408–410 and needs four. APK 411 adapts to the available window. Cue brackets have no such
     //marker, those always count as ads
     function PlayHLS_AdIsOver(playlist, recheck) {
         if (Main_A_includes_B(playlist, '#EXT-X-CUE-OUT') || Main_A_includes_B(playlist, '#EXT-X-SCTE35-OUT')) return false;
@@ -37839,7 +37909,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
 
         if (waitingForUri || liveSegments < 2) return false;
 
-        return liveSegments >= 4 || !PlayHLS_AdApkHasShield() || Settings_Obj_default('ad_shield') !== 1;
+        return liveSegments >= 4 || PlayHLS_AdApkNumber() >= 411 || !PlayHLS_AdApkHasShield() || Settings_Obj_default('ad_shield') !== 1;
     }
 
     function PlayHLS_AdProbeResult(result, checkResult, check_1, check_2, check_3, check_4, check_5, callBackSuccess) {
@@ -52739,6 +52809,10 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             defaultValue: 2
         },
         //Only shown on an apk that starts its live players far enough behind the live edge for it
+        ad_shield_seconds: {
+            values: Settings_AdShieldSeconds('s'),
+            defaultValue: 10
+        },
         ad_shield: {
             values: ['no', 'yes'],
             defaultValue: 1
@@ -53220,6 +53294,12 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         return clock;
     }
 
+    function Settings_AdShieldSeconds(unit) {
+        var values = [];
+        for (var i = 1; i <= 30; i++) values.push(i + ' ' + unit);
+        return values;
+    }
+
     function Settings_GetVolumes() {
         var array = [],
             i = 0;
@@ -53388,7 +53468,9 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         div += Settings_Content('ad_filter', array_no_yes, STR_AD_FILTER, STR_AD_FILTER_SUMMARY);
 
         if (PlayHLS_AdApkHasShield()) {
-            div += Settings_Content('ad_shield', array_no_yes, STR_AD_SHIELD, STR_AD_SHIELD_SUMMARY);
+            var adjustable = PlayHLS_AdApkNumber() >= 411;
+            div += Settings_Content('ad_shield', array_no_yes, STR_AD_SHIELD, adjustable ? STR_AD_SHIELD_CUSTOM_SUMMARY : STR_AD_SHIELD_SUMMARY);
+            if (adjustable) div += Settings_Content('ad_shield_seconds', Settings_AdShieldSeconds(STR_SEC), STR_AD_SHIELD_SECONDS, null);
         }
 
         div += Settings_Content('preview_settings', [STR_ENTER_TO_OPEN], STR_SIDE_PANEL_PLAYER, null);
@@ -53609,6 +53691,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         OSInterface_SetPreviewSize(Settings_Obj_default('preview_sizes'));
         OSInterface_SetCheckSource(Settings_Obj_default('check_source') === 1);
         OSInterface_SetAdFilter(Settings_Obj_default('ad_filter') === 1);
+        OSInterface_SetAdShieldSeconds(Settings_Obj_default('ad_shield_seconds') + 1);
         OSInterface_SetAdShield(Settings_Obj_default('ad_shield') === 1);
         OSInterface_SetDebugLog(Settings_Obj_default('debug_logs') === 1);
         Settings_SetPingWarning();
@@ -53923,6 +54006,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         else if (position === 'check_source') OSInterface_SetCheckSource(Settings_Obj_default('check_source') === 1);
         else if (position === 'ad_filter') OSInterface_SetAdFilter(Settings_Obj_default('ad_filter') === 1);
         //Settings is only reached outside the player, so the value simply applies to the players that start from now on
+        else if (position === 'ad_shield_seconds') OSInterface_SetAdShieldSeconds(Settings_Obj_default(position) + 1);
         else if (position === 'ad_shield') OSInterface_SetAdShield(Settings_Obj_default('ad_shield') === 1);
         else if (position === 'debug_logs') {
             OSInterface_SetDebugLog(Settings_Obj_default('debug_logs') === 1);
@@ -63124,14 +63208,34 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
                         : zeroWidth(retArray[retArray.length - 1], zero);
                 } else if (emote) {
                     retArray.push(emoteDiv(emote));
+                } else if (!i && skipEscape) {
+                    retArray.push(SplittedMessage[i]);
                 } else {
-                    //parse with dontremove false escapes html itself, mescape is not needed before it
-                    retArray.push(!i && skipEscape ? SplittedMessage[i] : twemoji.parse(SplittedMessage[i], false, true));
+                    retArray.push(chatMention(SplittedMessage[i]));
                 }
             }
         }
 
         return retArray.join(' ') + (bits ? ' ' + bits + ' bits' : '');
+    }
+
+    //@username at the start of a word, Twitch logins are 1 to 25 of [A-Za-z0-9_]
+    //Words split on spaces, so a@b.com or https://x.tv/@foo never start with @
+    var chatMentionRegex = /^@([A-Za-z0-9_]{1,25})(?![A-Za-z0-9_])/;
+
+    function chatMention(word) {
+        var match = chatMentionRegex.exec(word);
+
+        //parse with dontremove false escapes html itself, mescape is not needed before it
+        if (!match) return twemoji.parse(word, false, true);
+
+        //the matched name has only [A-Za-z0-9_], safe as html, the rest (punctuation...) is escaped by parse
+        return (
+            '<span class="chat_mention">' +
+            match[0] +
+            '</span>' +
+            (word.length > match[0].length ? twemoji.parse(word.slice(match[0].length), false, true) : '')
+        );
     }
 
     function zeroWidth(parent, zero) {

@@ -650,6 +650,23 @@ function makePlaySandbox() {
         return p.hasToken;
     };
     p.PlayHLS_AdRetryAnon = false;
+    //Early switch inputs: an apk before 411 by default, so a kept session waits for the freeze
+    p.apk = 410;
+    p.PlayHLS_AdApkNumber = function () {
+        return p.apk;
+    };
+    p.settings = {ad_shield: 1, ad_shield_seconds: 9};
+    p.Settings_Obj_default = function (key) {
+        return p.settings[key];
+    };
+    p.timers = [];
+    p.setTimeout = function (fn, ms) {
+        p.timers.push({fn: fn, ms: ms, live: true});
+        return p.timers.length;
+    };
+    p.clearTimeout = function (id) {
+        if (p.timers[id - 1]) p.timers[id - 1].live = false;
+    };
     vm.createContext(p);
     vm.runInContext(sessionHelperSource, p);
     vm.runInContext(playSource.slice(playSource.indexOf('var Play_AdBlockReloadLast'), playSource.indexOf('function Play_loadDataResult(')), p);
@@ -788,6 +805,58 @@ function makePlaySandbox() {
 
     const loadData = playSource.slice(playSource.indexOf('function Play_loadData('), playSource.indexOf('var Play_AdBlockReloadLast'));
     checkEqual(/Play_AdCleanSession = null;/.test(loadData), true, 'a fresh open forgets the kept session');
+})();
+
+//APK 411 keeps a known buffer ("Ad buffer length"): a kept session is switched to shortly before
+//that buffer runs out instead of on the freeze; an older apk or the shield off still waits
+(function () {
+    const p = makePlaySandbox();
+    p.Play_AdCleanKept('chan', 'popout');
+    checkEqual(p.timers.length, 0, 'an older apk waits for the freeze');
+
+    const q = makePlaySandbox();
+    q.apk = 411;
+    q.Play_AdCleanKept('chan', 'popout');
+    checkEqual(q.timers.length, 1, 'APK 411 schedules the switch');
+    checkEqual(q.timers[0].ms, 7000, 'ten seconds of buffer switch after seven');
+    checkEqual(q.loads.length, 0, 'nothing switches before the timer');
+    q.timers[0].fn();
+    checkEqual(q.loads.length, 1, 'the timer switches to the kept session');
+    checkEqual(String(q.loads[0].token).indexOf('"playerType":"popout"') !== -1, true, 'with its player type');
+    checkEqual(q.logs[q.logs.length - 1], 'the buffer is running out, switching to the kept popout session', 'logged as an early switch');
+    checkEqual(q.Play_AdCleanSession, null, 'the kept session is used up');
+    checkEqual(q.Play_AdCleanKept('chan', 'popout'), false, 'the round of the early switch switches instead of keeping again');
+    checkEqual(q.Play_AdCleanKept('chan', 'popout'), true, 'only that one round');
+    q.Play_AdCleanSession = null;
+    q.Play_AdCleanTimerStop();
+    q.Play_AdHoldChanged(0, true);
+    checkEqual(q.loads.length, 1, 'a freeze after the early switch switches nothing more');
+
+    const r = makePlaySandbox();
+    r.apk = 411;
+    r.Play_AdCleanKept('chan', 'popout');
+    r.Play_AdHoldChanged(0, true);
+    checkEqual(r.loads.length, 1, 'a freeze before the timer switches at once');
+    checkEqual(r.timers[0].live, false, 'and cancels the timer');
+
+    const s2 = makePlaySandbox();
+    s2.apk = 411;
+    s2.settings.ad_shield = 0;
+    s2.Play_AdCleanKept('chan', 'popout');
+    checkEqual(s2.timers.length, 0, 'the shield off waits for the freeze');
+
+    const u = makePlaySandbox();
+    u.apk = 411;
+    u.settings.ad_shield_seconds = 2;
+    u.Play_AdCleanKept('chan', 'popout');
+    checkEqual(u.timers.length, 0, 'a three second buffer has nothing to gain');
+
+    const v = makePlaySandbox();
+    v.apk = 411;
+    v.Play_AdCleanKept('chan', 'popout');
+    v.Play_AdCleanKept('chan', 'embed');
+    checkEqual(v.timers[0].live, false, 'a newer kept session replaces the timer');
+    checkEqual(v.timers[1].live, true, 'with its own');
 })();
 
 /* Signed-out sessions: a logged in user gets every ad break served, a token requested

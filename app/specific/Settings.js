@@ -446,6 +446,10 @@ var Settings_value = {
         defaultValue: 2
     },
     //Only shown on an apk that starts its live players far enough behind the live edge for it
+    ad_shield_seconds: {
+        values: Settings_AdShieldSeconds('s'),
+        defaultValue: 10
+    },
     ad_shield: {
         values: ['no', 'yes'],
         defaultValue: 1
@@ -927,6 +931,12 @@ function Settings_GenerateClock() {
     return clock;
 }
 
+function Settings_AdShieldSeconds(unit) {
+    var values = [];
+    for (var i = 1; i <= 30; i++) values.push(i + ' ' + unit);
+    return values;
+}
+
 function Settings_GetVolumes() {
     var array = [],
         i = 0;
@@ -1090,7 +1100,9 @@ function Settings_SetSettings() {
     div += Settings_Content('ad_filter', array_no_yes, STR_AD_FILTER, STR_AD_FILTER_SUMMARY);
 
     if (PlayHLS_AdApkHasShield()) {
-        div += Settings_Content('ad_shield', array_no_yes, STR_AD_SHIELD, STR_AD_SHIELD_SUMMARY);
+        var adjustable = PlayHLS_AdApkNumber() >= 411;
+        div += Settings_Content('ad_shield', array_no_yes, STR_AD_SHIELD, adjustable ? STR_AD_SHIELD_CUSTOM_SUMMARY : STR_AD_SHIELD_SUMMARY);
+        if (adjustable) div += Settings_Content('ad_shield_seconds', Settings_AdShieldSeconds(STR_SEC), STR_AD_SHIELD_SECONDS, null);
     }
 
     div += Settings_Content('preview_settings', [STR_ENTER_TO_OPEN], STR_SIDE_PANEL_PLAYER, null);
@@ -1306,6 +1318,7 @@ function Settings_SetDefaults() {
     OSInterface_SetPreviewSize(Settings_Obj_default('preview_sizes'));
     OSInterface_SetCheckSource(Settings_Obj_default('check_source') === 1);
     OSInterface_SetAdFilter(Settings_Obj_default('ad_filter') === 1);
+    OSInterface_SetAdShieldSeconds(Settings_Obj_default('ad_shield_seconds') + 1);
     OSInterface_SetAdShield(Settings_Obj_default('ad_shield') === 1);
     OSInterface_SetDebugLog(Settings_Obj_default('debug_logs') === 1);
     Settings_SetPingWarning();
@@ -1620,6 +1633,7 @@ function Settings_SetDefault(position) {
     else if (position === 'check_source') OSInterface_SetCheckSource(Settings_Obj_default('check_source') === 1);
     else if (position === 'ad_filter') OSInterface_SetAdFilter(Settings_Obj_default('ad_filter') === 1);
     //Settings is only reached outside the player, so the value simply applies to the players that start from now on
+    else if (position === 'ad_shield_seconds') OSInterface_SetAdShieldSeconds(Settings_Obj_default(position) + 1);
     else if (position === 'ad_shield') OSInterface_SetAdShield(Settings_Obj_default('ad_shield') === 1);
     else if (position === 'debug_logs') {
         OSInterface_SetDebugLog(Settings_Obj_default('debug_logs') === 1);
