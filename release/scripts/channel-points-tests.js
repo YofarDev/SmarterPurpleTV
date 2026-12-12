@@ -336,7 +336,12 @@ reply(
                                 drop('d-locked', 'Locked', 30, 30, {hasPreconditionsMet: false})
                             ]
                         },
-                        {id: 'camp-2', timeBasedDrops: [drop('d-noinst', 'Skin', 120, 125)]}
+                        {id: 'camp-2', self: {isAccountConnected: true}, timeBasedDrops: [drop('d-noinst', 'Skin', 120, 125)]},
+                        {
+                            id: 'camp-unlinked',
+                            self: {isAccountConnected: false},
+                            timeBasedDrops: [drop('d-unlinked', 'Card', 15, 15, {dropInstanceID: 'inst-unlinked'})]
+                        }
                     ]
                 }
             }
@@ -344,7 +349,12 @@ reply(
     })
 );
 const claims = gql().slice(gqlCount);
-check(claims.length === 2, 'only finished, unclaimed, unlocked drops are claimed');
+check(/dropCampaignsInProgress \{ id self \{ isAccountConnected \}/.test(gqlBody(inventory).query), 'inventory asks if the game account is linked');
+check(claims.length === 2, 'only finished, unclaimed, unlocked drops of linked or unknown accounts are claimed');
+check(
+    claims.every(c => gqlBody(c).variables.input.dropInstanceID !== 'inst-unlinked'),
+    'drop of an unlinked game account is not claimed (Twitch accepts it but it stays unclaimed)'
+);
 check(gqlBody(claims[0]).variables.input.dropInstanceID === 'inst-1', 'drop claimed with its instance id');
 check(gqlBody(claims[1]).variables.input.dropInstanceID === '4242#camp-2#d-noinst', 'missing instance id built as user#campaign#drop');
 check(/claimDropRewards\(input: \$input\)/.test(gqlBody(claims[0]).query), 'claimDropRewards mutation');
