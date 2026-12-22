@@ -66,19 +66,23 @@ function GDriveDownloadBackupFileSuccess(obj) {
 
         return;
     } else {
-        console.log('GDriveDownloadBackupFileSuccess fail', obj);
+        //What is in the backup is unknown, uploading now could overwrite the changes of another device.
+        //GDriveBackupTimeout tries again later
+        console.log('GDriveDownloadBackupFileSuccess fail', obj.status);
+
+        return;
     }
 
     GDriveUpdateFile();
 }
 
 function GDriveUpdateFile() {
-    GDriveUpdateFileRequest(GDriveUpFileSuccess, noop_fun, 0, 0);
+    GDriveUpdateFileRequest(GDriveUpFileSuccess, noop_fun);
 }
 
-function GDriveUpFileSuccess(obj) {
+function GDriveUpFileSuccess(obj, date) {
     if (obj.status === 200) {
-        GDriveUpFileSuccessSave(obj);
+        GDriveUpFileSuccessSave(obj, date);
     } else if (obj.status === 404) {
         var data = Main_SafeJsonParse(obj.responseText, null);
 
@@ -137,22 +141,23 @@ function GDriveBackupGetFileInfo() {
 }
 
 function GDriveBackupGetFileInfoSuccess(obj) {
-    if (obj.status === 200) {
-        GDriveSaveFileInfo(obj);
-    } else {
+    if (!GDriveSaveFileInfo(obj)) {
+        //GDriveBackupTimeout tries again later
         console.log('GDriveBackupGetFileInfoSuccess fail', obj.responseText);
+
+        return;
     }
 
     if (GDriveConfig.fileID) {
         GDriveBackup();
     } else {
-        GDriveUploadFile(GDriveBackupFileSuccess, noop_fun, 0, 0);
+        GDriveUploadFile(GDriveBackupFileSuccess, noop_fun);
     }
 }
 
-function GDriveBackupFileSuccess(obj) {
+function GDriveBackupFileSuccess(obj, date) {
     if (obj.status === 200) {
-        GDriveUpFileSuccessSave(obj);
+        GDriveUpFileSuccessSave(obj, date);
     } else {
         console.log('GDriveBackupFileSuccess fail', obj.responseText);
     }
