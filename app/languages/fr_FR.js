@@ -97,7 +97,7 @@ function fr_FRLang() {
     STR_UPDATE_CHECKING = 'Recherche de mises à jour...';
     STR_UPDATE_CHECKING_FAIL = 'Échec de la vérification des mises à jour';
     STR_NO_UPDATES = "L'application est à jour";
-    STR_UPDATE_CHANGELOG = 'Mises à jour et journal des modifications';
+    STR_UPDATE_CHANGELOG = 'Mises à jour';
     STR_UPDATE_LATEST = 'Dernière modification :';
     STR_UPDATE_FAIL = 'Échec du processus de mise à jour, veuillez essayer manuellement !';
     STR_UPDATE_FAIL_DOWNLOAD = 'Échec du téléchargement de la mise à jour. Veuillez essayer manuellement';
@@ -719,8 +719,7 @@ function fr_FRLang() {
         "Durée pendant laquelle il faut maintenir une touche avant qu'une action longue se déclenche. Exemples : actualiser l'écran, afficher les options de vignettes, etc.";
     STR_CURRENT_THUMB_STYLE = 'Style de focus actuel';
     STR_NEW_THUMB_STYLE = 'Nouveau style de focus';
-    STR_COLOR_STYLE_TEXT =
-        'Utilisez Haut/Bas pour sélectionner une option, Retour pour quitter, OK sur « Appliquer les changements » pour confirmer avant de quitter.';
+    STR_COLOR_STYLE_TEXT = 'Haut/Bas pour choisir une option, OK sur « Appliquer » pour confirmer, Retour pour quitter.';
     STR_SHADOWS = 'Ombres';
     STR_SHADOWS_NONE = 'Aucune';
     STR_SHADOWS_WHITE = 'Blanches';
@@ -728,7 +727,7 @@ function fr_FRLang() {
     STR_SHADOWS_BLACK = 'Noires';
     STR_COLORS = 'Couleurs';
     STR_RESULT = 'Résultat';
-    STR_APPLY = 'Appliquer les changements';
+    STR_APPLY = 'Appliquer';
     STR_COLOR_TYPE = 'Type de couleur';
     STR_ENTER = 'Appuyez sur OK';
     STR_COLOR_ARRAY = 'Fond,Texte,Bordure,Barre de progression regardé';
@@ -1178,7 +1177,7 @@ function fr_FRLang() {
     STR_FAVORITE_NO_USER = 'Connectez-vous pour ajouter des favoris';
     STR_FAVORITE = 'Favori';
     STR_FAVORITED = 'En favori';
-    STR_SIGN_IN_TO_FAVORITE = 'Se connecter pour ajouter aux favoris';
+    STR_SIGN_IN_TO_FAVORITE = 'Connexion pour les favoris';
     STR_FAVORITE_ADDED = '%x est épinglé en haut de Suivis › En direct';
     STR_FAVORITE_REMOVED = '%x est retiré des favoris';
     STR_SAVE_POSITION_NO_USER = 'Connectez-vous pour enregistrer des positions';
