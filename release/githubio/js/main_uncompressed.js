@@ -10161,11 +10161,26 @@
     //Spacing for release maker not trow errors from jshint
     var version = {
         VersionBase: '3.0',
-        publishVersionCode: 411, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
-        ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/411/SmarterPurpleTV_3_0_411.apk',
-        WebVersion: 'December 21 2026',
-        WebTag: 831, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+        publishVersionCode: 412, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
+        ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/412/SmarterPurpleTV_3_0_412.apk',
+        WebVersion: 'December 22 2026',
+        WebTag: 832, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
         changelog: [
+            {
+                title: 'December 22 2026 (Web 832 / APK 412)',
+                changes: [
+                    'Fixed: a network problem while checking an account no longer removes it, and an account whose login really expired keeps its history',
+                    'Fixed: after removing the main account, the app stops using it at once instead of at the next restart',
+                    'Fixed: Google Drive backup now also merges favorites and saved streams between devices, instead of leaving out what the other device had',
+                    'Fixed: a failed Google Drive backup is no longer recorded as done, which could overwrite newer data from another device, and one failed connection no longer stops the backups until a restart',
+                    'Fixed: a VOD that cannot be opened shows an error instead of loading forever, also in picture in picture and multistream',
+                    'Fixed: with Block ads, a reload that fails in the background no longer ends the stream being watched',
+                    'Security: the VOD title of a clip and the names in the emote picker are always shown as plain text',
+                    'APK: when the app cannot be loaded at startup, it says so and keeps trying instead of opening another page',
+                    'APK: background notifications keep working on Android 14 and newer, where the system stopped them after about 3 minutes, and closing and reopening the app quickly no longer stops them',
+                    'Needs APK 412 for the last two, older APKs get the rest'
+                ]
+            },
             {
                 title: 'December 21 2026 (Web 831 / APK 411)',
                 changes: [
@@ -11135,29 +11150,52 @@
         Main_SaveValues();
     }
 
+    //The token being checked {id, token, sentAt}. Several requests can fail at once for the same expired
+    //token, one check answers for all of them
+    var AddCode_validating = null;
+
     function AddCode_validateToken(position) {
+        var user = AddUser_UsernameArray[position],
+            now = new Date().getTime();
+
+        if (!user || !user.access_token) return;
+        if (AddCode_validating && Math.abs(now - AddCode_validating.sentAt) < DefaultHttpGetTimeout * 2) return;
+
+        AddCode_validating = {id: user.id, token: user.access_token, sentAt: now};
+
         var header = [
             [clientIdHeader, AddCode_backup_client_id],
-            [Bearer_Header, Bearer + AddUser_UsernameArray[position].access_token]
+            [Bearer_Header, Bearer + user.access_token]
         ];
 
-        FullxmlHttpGet(AddCode_ValidateUrl, header, AddCode_validateTokenSuccess, noop_fun, position, 0, null, null);
+        FullxmlHttpGet(AddCode_ValidateUrl, header, AddCode_validateTokenSuccess, noop_fun, 0, now, null, null);
     }
 
-    function AddCode_validateTokenSuccess(resultObj, position) {
-        if (resultObj.status !== 200) {
-            AddUser_removeUser(position, true);
+    function AddCode_validateTokenSuccess(resultObj, key, checkResult) {
+        var checked = AddCode_validating;
 
-            if (!position) {
-                AddUser_SaveNewUserRefreshTokens(position);
-            }
+        if (!checked || checked.sentAt !== checkResult) return;
 
-            Main_SaveValues();
+        AddCode_validating = null;
 
-            Main_setTimeout(function () {
-                Main_showWarningDialog(STR_USER_TOKEN_ERROR, 5000);
-            }, 3500);
+        //Only a 401 says the token is no longer valid, a timeout or a server error says nothing about it
+        if (resultObj.status !== 401) return;
+
+        //The users may have changed since the check was sent
+        var position = AddUser_UserFindPos(checked.id);
+        if (position < 0 || AddUser_UsernameArray[position].access_token !== checked.token) return;
+
+        AddUser_removeUser(position, true, true);
+
+        if (!position) {
+            AddUser_SaveNewUserRefreshTokens(position);
         }
+
+        Main_SaveValues();
+
+        Main_setTimeout(function () {
+            Main_showWarningDialog(STR_USER_TOKEN_ERROR, 5000);
+        }, 3500);
     }
 
     // function AddCode_CheckTokenStart(position) {
@@ -11839,13 +11877,17 @@
         if (Settings_notification_check_any_enable()) OSInterface_RunNotificationService();
     }
 
-    function AddUser_removeUser(position, skipInitUser) {
+    //tokenExpired: the user did not ask for the removal, the history is kept for when the account is added again
+    function AddUser_removeUser(position, skipInitUser, tokenExpired) {
         // remove the user
         var index = AddUser_UsernameArray.indexOf(AddUser_UsernameArray[position]);
 
         if (index > -1) {
             AddUser_UsernameArrayRemoved[AddUser_UsernameArray[index].id] = JSON.parse(JSON.stringify(AddUser_UsernameArray[index]));
-            AddUser_UsernameArrayRemoved[AddUser_UsernameArray[index].id].date = new Date().getTime();
+            //An expired login keeps its own date: a sync then doesn't bring this login back, nor removes a newer one of
+            //another device
+            if (tokenExpired) AddUser_UsernameArrayRemoved[AddUser_UsernameArray[index].id].tokenExpired = true;
+            else AddUser_UsernameArrayRemoved[AddUser_UsernameArray[index].id].date = new Date().getTime();
 
             Main_clearTimeout(AddUser_UsernameArray[position].timeout_id);
             AddUser_UsernameArray.splice(index, 1);
@@ -11874,6 +11916,9 @@
 
             OSInterface_UpdateUserId(null);
         }
+
+        //The headers hold the token of the main user
+        if (!position) HttpGetSetUserHeader();
 
         Main_UpdateBlockedHomeScreen();
     }
@@ -11904,7 +11949,13 @@
     }
 
     function AddUser_CleanUserData() {
-        Main_removeMissingProps(Main_values_History_data, AddUser_UsernameArray);
+        var keep = AddUser_UsernameArray.slice();
+
+        for (var id in AddUser_UsernameArrayRemoved) {
+            if (AddUser_UsernameArrayRemoved[id].tokenExpired) keep.push({id: id});
+        }
+
+        Main_removeMissingProps(Main_values_History_data, keep);
         Main_SaveHistoryItem();
         GDriveBackup();
     }
@@ -12040,28 +12091,39 @@
         GDriveConfig.header = [['Authorization', 'Bearer ' + GDriveConfig.accessToken]];
     }
 
+    //A refresh that got no answer (no network yet, a server error) is tried again: without a new token
+    //every backup fails until the app restarts
+    var GDriveRefreshRetryTime = 60 * 1000;
+
+    function GDriveRefreshFail(obj) {
+        //Google answers 400 or 401 when it no longer accepts the refresh token, trying again is useless
+        if (obj.status === 400 || obj.status === 401) {
+            Main_PlayMainShowWarning(STR_BACKUP_ACCOUNT_REFRESH_ERROR, 7500, true);
+        } else {
+            GDriveSetExpiresId(GDriveRefreshRetryTime);
+        }
+    }
+
     function GDriveDeviceRefresh(sync) {
         GDriveRefreshAccessToken(GDriveDeviceRefreshSuccess, noop_fun, sync, 0);
     }
 
     function GDriveDeviceRefreshSuccess(obj) {
-        if (obj.status === 200) {
-            var data = Main_SafeJsonParse(obj.responseText, null);
-            if (data && data.access_token) {
-                GDriveConfig.accessToken = data.access_token;
+        //The account was disconnected while the request was on its way
+        if (!GDriveConfig.refreshToken) return;
 
-                GDriveSetHeader();
-                GDriveSetExpires(data);
-                GDriveSaveConfig();
-            }
+        var data = obj.status === 200 ? Main_SafeJsonParse(obj.responseText, null) : null;
+
+        if (data && data.access_token) {
+            GDriveConfig.accessToken = data.access_token;
+
+            GDriveSetHeader();
+            GDriveSetExpires(data);
+            GDriveSaveConfig();
         } else {
-            GDriveGetBackupAPI_Fail();
+            GDriveRefreshFail(obj);
+            GDriveCheckMainStarted();
         }
-    }
-
-    function GDriveGetBackupAPI_Fail() {
-        Main_PlayMainShowWarning(STR_BACKUP_ACCOUNT_REFRESH_ERROR, 7500, true);
-        GDriveCheckMainStarted();
     }
 
     function GDriveClean() {
@@ -12072,7 +12134,8 @@
         localStorage.removeItem(GDriveDoBackupCallItemName);
 
         Main_clearTimeout(GDriveBackupTimeoutID);
-        Main_clearTimeout(GDriveSetExpiresId);
+        Main_clearTimeout(GDriveBackupAsyncID);
+        Main_clearTimeout(GDriveExpiresId);
     }
 
     function GDriveErase() {
@@ -12081,19 +12144,22 @@
         GDriveCheckMainStarted();
     }
 
-    function GDriveUpFileSuccessSave(obj) {
+    //date: when the uploaded content was made, see GDriveGetBackupFileContent
+    function GDriveUpFileSuccessSave(obj, date) {
         var data = Main_SafeJsonParse(obj.responseText, null);
         if (!data || !data.id) return;
         GDriveConfig.fileID = data.id;
+        GDriveConfig.lastBackupDate = date;
 
         GDriveSaveConfig();
     }
 
-    function GDriveGetBackupFileContent() {
-        GDriveConfig.lastBackupDate = new Date().getTime();
-        GDriveSaveConfig();
-
-        var backup = {},
+    //date goes only into the uploaded content, GDriveUpFileSuccessSave keeps it here once the upload is done:
+    //a sync skips a backup that is not newer than lastBackupDate, so the date of a failed upload would
+    //hide what another device saved meanwhile, and the next upload would overwrite it
+    function GDriveGetBackupFileContent(date) {
+        var config = JSON.parse(JSON.stringify(GDriveConfig)),
+            backup = {},
             i = 0,
             len = localStorage.length,
             key = '';
@@ -12102,6 +12168,9 @@
             key = localStorage.key(i);
             backup[key] = localStorage.getItem(key);
         }
+
+        config.lastBackupDate = date;
+        backup[GDriveConfigItemName] = JSON.stringify(config);
 
         var backupString = JSON.stringify(backup);
         GDriveSetBackupSize(backupString);
@@ -12166,26 +12235,63 @@
     function _syncHistoryCategory(userBackupObj, localHistoryData, category, saveAfter) {
         return (
             GDriveSyncBackupsByArray(
-                userBackupObj[category],
+                userBackupObj[category] || [],
                 localHistoryData[category],
-                userBackupObj.deleted ? userBackupObj.deleted[category] : {},
-                localHistoryData.deleted ? localHistoryData.deleted[category] : {}
+                (userBackupObj.deleted && userBackupObj.deleted[category]) || {},
+                localHistoryData.deleted[category]
+            ) || saveAfter
+        );
+    }
+
+    function _syncFavorites(userBackupObj, localHistoryData, saveAfter) {
+        return (
+            GDriveSyncBackupsByObj(
+                userBackupObj.favorites || {},
+                localHistoryData.favorites,
+                (userBackupObj.deleted && userBackupObj.deleted.favorites) || {},
+                localHistoryData.deleted.favorites
             ) || saveAfter
         );
     }
 
     function _syncBlockedCategory(userBackupObj, localHistoryData, category, saveAfter) {
         var backupBlocked = userBackupObj.blocked || {};
-        var localBlocked = localHistoryData.blocked || {};
+        var localBlocked = localHistoryData.blocked;
 
         return (
             GDriveSyncBackupsByObj(
                 backupBlocked[category] || {},
-                localBlocked[category] || {},
-                backupBlocked.deleted ? backupBlocked.deleted[category] : {},
-                localBlocked.deleted ? localBlocked.deleted[category] : {}
+                localBlocked[category],
+                (backupBlocked.deleted && backupBlocked.deleted[category]) || {},
+                localBlocked.deleted[category]
             ) || saveAfter
         );
+    }
+
+    //The merge writes into these objects, the ones an user doesn't have yet (they are created on first
+    //use, and only for the main user) must exist or what is merged is lost
+    function GDriveSetHistoryDefaults(historyObj) {
+        var lists = ['live', 'vod', 'clip', 'saved'],
+            blocked = ['channel', 'game'],
+            i;
+
+        if (!historyObj.deleted) historyObj.deleted = {};
+
+        for (i = 0; i < lists.length; i++) {
+            if (!historyObj[lists[i]]) historyObj[lists[i]] = [];
+            if (!historyObj.deleted[lists[i]]) historyObj.deleted[lists[i]] = {};
+        }
+
+        if (!historyObj.favorites) historyObj.favorites = {};
+        if (!historyObj.deleted.favorites) historyObj.deleted.favorites = {};
+
+        if (!historyObj.blocked) historyObj.blocked = {};
+        if (!historyObj.blocked.deleted) historyObj.blocked.deleted = {};
+
+        for (i = 0; i < blocked.length; i++) {
+            if (!historyObj.blocked[blocked[i]]) historyObj.blocked[blocked[i]] = {};
+            if (!historyObj.blocked.deleted[blocked[i]]) historyObj.blocked.deleted[blocked[i]] = {};
+        }
     }
 
     function GDriveSyncBackups(backupsObj) {
@@ -12202,13 +12308,16 @@
 
             if (Main_values_History_data[user]) {
                 var localHistoryData = Main_values_History_data[user];
+                GDriveSetHistoryDefaults(localHistoryData);
 
                 saveAfter = _syncHistoryCategory(userBackupObj, localHistoryData, 'clip', saveAfter);
                 saveAfter = _syncHistoryCategory(userBackupObj, localHistoryData, 'live', saveAfter);
                 saveAfter = _syncHistoryCategory(userBackupObj, localHistoryData, 'vod', saveAfter);
+                saveAfter = _syncHistoryCategory(userBackupObj, localHistoryData, 'saved', saveAfter);
+                Main_saved_Trim(localHistoryData.saved, Main_savedLimit);
+                saveAfter = _syncFavorites(userBackupObj, localHistoryData, saveAfter);
 
                 if (userBackupObj.blocked) {
-                    Screens_BlockSetDefaultObj();
                     saveAfter = _syncBlockedCategory(userBackupObj, localHistoryData, 'channel', saveAfter);
                     saveAfter = _syncBlockedCategory(userBackupObj, localHistoryData, 'game', saveAfter);
                 }
@@ -12258,6 +12367,12 @@
         return saveAfter;
     }
 
+    //When an item last changed. The date of a saved entry is its resume position, it can go back in time,
+    //so those carry when they changed in updated
+    function GDriveItemDate(item) {
+        return Math.max(item.date || 0, item.updated || 0);
+    }
+
     function GDriveSyncBackupsByArray(backupArray, localArray, backupDeleted, localDeleted, isUser) {
         var saveAfter = false;
         var localObj = GDriveBackupObject(localArray); // Convert localArray to an object for easier lookup
@@ -12267,12 +12382,12 @@
         for (i = 0; i < backupArray.length; i++) {
             var backupItem = backupArray[i];
             if (!localObj[backupItem.id]) {
-                if (!localDeleted[backupItem.id] || localDeleted[backupItem.id].date < backupItem.date) {
+                if (!localDeleted[backupItem.id] || GDriveItemDate(localDeleted[backupItem.id]) < GDriveItemDate(backupItem)) {
                     localArray.push(backupItem);
                     delete localDeleted[backupItem.id];
                     saveAfter = true;
                 }
-            } else if (localObj[backupItem.id].date < backupItem.date) {
+            } else if (GDriveItemDate(localObj[backupItem.id]) < GDriveItemDate(backupItem)) {
                 // Update existing item in localArray
                 for (var j = 0; j < localArray.length; j++) {
                     if (localArray[j].id === backupItem.id) {
@@ -12293,7 +12408,7 @@
                 continue;
             }
 
-            if (localItem && backupDeleted[localItem.id] && backupDeleted[localItem.id].date > localItem.date) {
+            if (localItem && backupDeleted[localItem.id] && GDriveItemDate(backupDeleted[localItem.id]) > GDriveItemDate(localItem)) {
                 if (localItem.timeout_id) {
                     Main_clearTimeout(localItem.timeout_id);
                 }
@@ -12538,19 +12653,23 @@
 
             return;
         } else {
-            console.log('GDriveDownloadBackupFileSuccess fail', obj);
+            //What is in the backup is unknown, uploading now could overwrite the changes of another device.
+            //GDriveBackupTimeout tries again later
+            console.log('GDriveDownloadBackupFileSuccess fail', obj.status);
+
+            return;
         }
 
         GDriveUpdateFile();
     }
 
     function GDriveUpdateFile() {
-        GDriveUpdateFileRequest(GDriveUpFileSuccess, noop_fun, 0, 0);
+        GDriveUpdateFileRequest(GDriveUpFileSuccess, noop_fun);
     }
 
-    function GDriveUpFileSuccess(obj) {
+    function GDriveUpFileSuccess(obj, date) {
         if (obj.status === 200) {
-            GDriveUpFileSuccessSave(obj);
+            GDriveUpFileSuccessSave(obj, date);
         } else if (obj.status === 404) {
             var data = Main_SafeJsonParse(obj.responseText, null);
 
@@ -12609,22 +12728,23 @@
     }
 
     function GDriveBackupGetFileInfoSuccess(obj) {
-        if (obj.status === 200) {
-            GDriveSaveFileInfo(obj);
-        } else {
+        if (!GDriveSaveFileInfo(obj)) {
+            //GDriveBackupTimeout tries again later
             console.log('GDriveBackupGetFileInfoSuccess fail', obj.responseText);
+
+            return;
         }
 
         if (GDriveConfig.fileID) {
             GDriveBackup();
         } else {
-            GDriveUploadFile(GDriveBackupFileSuccess, noop_fun, 0, 0);
+            GDriveUploadFile(GDriveBackupFileSuccess, noop_fun);
         }
     }
 
-    function GDriveBackupFileSuccess(obj) {
+    function GDriveBackupFileSuccess(obj, date) {
         if (obj.status === 200) {
-            GDriveUpFileSuccessSave(obj);
+            GDriveUpFileSuccessSave(obj, date);
         } else {
             console.log('GDriveBackupFileSuccess fail', obj.responseText);
         }
@@ -12707,7 +12827,9 @@
         );
     }
 
-    function GDriveUploadFile(callbackSuccess, callbackError, key_1, key_2) {
+    //callbackSuccess gets the date of the uploaded content as second parameter
+    function GDriveUploadFile(callbackSuccess, callbackError) {
+        var date = new Date().getTime();
         var header = JSON.parse(JSON.stringify(GDriveConfig.header));
         header.push(['Content-Type', 'multipart/related; boundary=' + GDriveBoundary]);
 
@@ -12722,25 +12844,28 @@
             GDriveBoundary +
             '\r\n' +
             'Content-Type: application/json\r\n\r\n' +
-            GDriveGetBackupFileContent() +
+            GDriveGetBackupFileContent(date) +
             '\r\n' +
             '--' +
             GDriveBoundary +
             '--';
 
-        FullxmlHttpGet(GDriveUploadNewUrl, header, callbackSuccess, callbackError, key_1, key_2, 'POST', body);
+        FullxmlHttpGet(GDriveUploadNewUrl, header, callbackSuccess, callbackError, date, 0, 'POST', body);
     }
 
-    function GDriveUpdateFileRequest(callbackSuccess, callbackError, key_1, key_2) {
+    //callbackSuccess gets the date of the uploaded content as second parameter
+    function GDriveUpdateFileRequest(callbackSuccess, callbackError) {
+        var date = new Date().getTime();
+
         FullxmlHttpGet(
             GDriveUpdateUrl.replace('%x', encodeURIComponent(GDriveConfig.fileID)),
             GDriveConfig.header,
             callbackSuccess,
             callbackError,
-            key_1,
-            key_2,
+            date,
+            0,
             'PATCH',
-            GDriveGetBackupFileContent()
+            GDriveGetBackupFileContent(date)
         );
     }
 
@@ -12862,9 +12987,9 @@
     }
 
     function GDriveRefreshSuccess(obj) {
-        if (obj.status === 200) {
-            var data = Main_SafeJsonParse(obj.responseText, null);
-            if (!data || !data.access_token) return;
+        var data = obj.status === 200 ? Main_SafeJsonParse(obj.responseText, null) : null;
+
+        if (data && data.access_token) {
             GDriveConfig.accessToken = data.access_token;
 
             GDriveSetHeader();
@@ -12876,6 +13001,7 @@
             Main_PlayMainShowWarning(STR_BACKUP_ACCOUNT_REFRESH_ERROR, 7500, true);
             GDriveErase();
         } else {
+            GDriveRefreshFail(obj);
             GDriveCheckMainStarted();
         }
     }
@@ -12899,37 +13025,45 @@
         GDriveGetFileByName(GDriveGetFileInfoSuccess, noop_fun, 0, 0);
     }
 
+    //False when the lookup failed, which says nothing about there being a backup: uploading a new one then
+    //would leave the existing one behind. fileID stays empty when the answer is that there is none
     function GDriveSaveFileInfo(obj) {
-        var data = Main_SafeJsonParse(obj.responseText, null);
+        var data = obj.status === 200 ? Main_SafeJsonParse(obj.responseText, null) : null;
 
-        if (!data || !data.files || !data.files.length) {
-            return;
+        if (!data || !data.files) {
+            return false;
+        }
+
+        if (!data.files.length) {
+            return true;
         }
 
         GDriveConfig.backupSize = formatFileSize(data.files[0].size);
         GDriveConfig.fileID = data.files[0].id;
 
         GDriveSaveConfig();
+
+        return true;
     }
 
     function GDriveGetFileInfoSuccess(obj) {
-        if (obj.status === 200) {
-            GDriveSaveFileInfo(obj);
-        } else {
+        if (!GDriveSaveFileInfo(obj)) {
             console.log('GDriveGetFileInfoSuccess fail', obj.responseText);
             GDriveCheckMainStarted();
+
+            return;
         }
 
         if (GDriveConfig.fileID) {
             GDriveGetBackupFile();
         } else {
-            GDriveUploadFile(GDriveBackupFileFromRestore, noop_fun, 0, 0);
+            GDriveUploadFile(GDriveBackupFileFromRestore, noop_fun);
         }
     }
 
-    function GDriveBackupFileFromRestore(obj) {
+    function GDriveBackupFileFromRestore(obj, date) {
         if (obj.status === 200) {
-            GDriveUpFileSuccessSave(obj);
+            GDriveUpFileSuccessSave(obj, date);
         } else {
             console.log('GDriveUpFileSuccess fail', obj.responseText);
         }
@@ -12955,7 +13089,7 @@
 
             return;
         } else if (obj.status === 404) {
-            var data = JSON.parse(obj.responseText);
+            var data = Main_SafeJsonParse(obj.responseText, null);
 
             if (data && data.error && data.error.message && Main_A_includes_B(data.error.message, 'File not found')) {
                 GDriveConfig.fileID = null;
@@ -12964,9 +13098,9 @@
                 GDriveGetFileInfo();
 
                 console.log('GDriveGetBackupFileSuccess', data.error.message);
-            }
 
-            return;
+                return;
+            }
         }
 
         GDriveCheckMainStarted();
@@ -13185,16 +13319,21 @@
     }
 
     function GDriveBackupAndSyncGetFileInfoSuccess(obj) {
-        if (obj.status === 200) {
-            GDriveSaveFileInfo(obj);
-        } else {
+        if (!GDriveSaveFileInfo(obj)) {
             console.log('GDriveGetFileInfoSuccess fail', obj.responseText);
+
+            Main_textContent('backup_body', STR_BACKUP_RESTORE_FAIL);
+            Main_textContent('backup_body_checking', '');
+            Main_textContent('backup_end_info', STR_CLOSE_THIS);
+            GDrivePreventClose = false;
+
+            return;
         }
 
         if (GDriveConfig.fileID) {
             GDriveBackupAndSync();
         } else {
-            GDriveUploadFile(GDriveBackupFileSuccess, noop_fun, 0, 0);
+            GDriveUploadFile(GDriveBackupFileSuccess, noop_fun);
 
             var extraSummary = !Settings_Dialog_isVisible() ? STR_BR + STR_BR + STR_BACKUP_NO_BACKUP_FOUND_SUMMARY : '';
 
@@ -19274,6 +19413,12 @@
         div.setAttribute(Main_DataAttribute, code);
         div.classList.add('chat_emotes_img_holder');
 
+        //The name is chosen by who uploads the emote, and is part of the id
+        url = Screens_AriaEscape(url);
+        id = Screens_AriaEscape(id);
+        name = Screens_AriaEscape(name);
+        srcset = Screens_AriaEscape(srcset);
+
         div.innerHTML =
             '<div id="chat_emotes_img' +
             id +
@@ -19291,9 +19436,8 @@
             ' data-src="' +
             url +
             '"' +
-            ' onerror="this.onerror=null;this.src=\'' +
-            url +
-            '\';"></div></div><div class="chat_emotes_name_holder"><div id="chat_emotes_name' +
+            ' onerror="this.onerror=null;this.src=this.getAttribute(\'data-src\');"></div></div>' +
+            '<div class="chat_emotes_name_holder"><div id="chat_emotes_name' +
             id +
             '" class="chat_emotes_name opacity_zero">' +
             name +
@@ -23639,6 +23783,17 @@
         }
     }
 
+    //Limit size to 200, drop the oldest like Main_Set_history
+    var Main_savedLimit = 200;
+    function Main_saved_Trim(saved, limit) {
+        if (saved.length <= limit) return;
+
+        saved.sort(function (a, b) {
+            return a.date < b.date ? -1 : a.date > b.date ? 1 : 0;
+        });
+        saved.splice(0, saved.length - limit);
+    }
+
     //Issue #48: save the current live position, entries keep the live history shape so
     //Main_OPenAsVod resumes the broadcast's VOD from date - created_at
     function Main_saved_Add(Data) {
@@ -23657,21 +23812,18 @@
         if (entry) {
             entry.data = Main_Slice(Data);
             entry.date = now;
+            entry.updated = now;
             entry.game = Data[3];
             entry.views = Data[13];
             if (!entry.vodid && Play_RewindId[Data[7]]) entry.vodid = Play_RewindId[Data[7]];
         } else {
-            //Limit size to 200, drop the oldest like Main_Set_history
-            if (saved.length > 199) {
-                saved.sort(function (a, b) {
-                    return a.date < b.date ? -1 : 1;
-                });
-                saved.shift();
-            }
+            //Room for the new one
+            Main_saved_Trim(saved, Main_savedLimit - 1);
 
             saved.push({
                 data: Main_Slice(Data),
                 date: now,
+                updated: now,
                 name: Data[6] ? Data[6].toLowerCase() : '',
                 game: Data[3],
                 id: Data[7],
@@ -23698,6 +23850,7 @@
 
         if (entry && createdAt && now > createdAt) {
             entry.date = now;
+            entry.updated = now;
             entry.data = Main_Slice(Data);
             Main_setHistoryItem();
         }
@@ -23712,6 +23865,7 @@
 
         if (entry && !entry.vodid) {
             entry.vodid = vodId;
+            entry.updated = new Date().getTime();
             Main_setHistoryItem();
         }
     }
@@ -23738,11 +23892,15 @@
 
             if (duration && time > 0 && duration - 300 < time) {
                 saved.splice(i, 1);
+                //Mark it as deleted, or the next sync brings it back from the backup
+                Screens_checkDeleteObj();
+                Screens_addToDelete(entry, 'saved');
                 i--;
                 len--;
                 changed = true;
             } else if (time > 0) {
                 entry.date = new Date(entry.data[12]).getTime() + time * 1000;
+                entry.updated = new Date().getTime();
                 changed = true;
             }
         }
@@ -31033,7 +31191,8 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         if (response && response.data && response.data.length) {
             response = response.data[0];
 
-            ChannelVod_title = Main_ReplaceLargeFont(response.title);
+            //twemoji.parse escapes the html of the title, it is set by the streamer
+            ChannelVod_title = Main_ReplaceLargeFont(twemoji.parse(response.title));
             Main_innerHTML('end_vod_title_text_2', ChannelVod_title);
             Play_controls[Play_controlsOpenVod].setLabel(ChannelVod_title, Main_values.Main_selectedChannelDisplayname);
             PlayClip_NextImg(Play_BottonIcons_End_Vod_Img, response.thumbnail_url.replace('%{width}x%{height}', Main_VideoSize) + Main_randomImg);
@@ -37823,9 +37982,15 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             return;
         }
 
+        if (isLive && PlayHLS_AdReloadFailed(checkResult)) return;
+
+        //Same answer as a playlist request that failed: with the id, or who asked can't tell that its load is
+        //over (and waits forever), nor that it is an older load that was already replaced
         // prettier-ignore
         eval(callBackSuccess)(// jshint ignore:line
-        null
+        JSON.stringify({status: 0, responseText: '', checkResult: checkResult}),
+        parseInt(CheckId_x),
+        parseInt(checkResult)
     );
     }
 
@@ -37956,6 +38121,13 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             if (isLive && PlayHLS_AdRetryFinishOriginal(checkResult, CheckId_x, CheckId_y, callBackSuccess)) {
                 return;
             }
+
+            if (isLive && PlayHLS_AdKeepsCurrent(checkResult) && response.status === 403 && PlayHLS_AnonByCheck[CheckId_y]) {
+                //Refused signed-out: the next rounds skip those sessions, as in PlayHLS_AnonRungRefused
+                PlayHLS_AnonRefuse(String(Channel_or_VOD_Id).toLowerCase(), new Date().getTime());
+            }
+
+            if (isLive && PlayHLS_AdReloadFailed(checkResult)) return;
 
             result = JSON.stringify({
                 status: Checked_Token === '1' ? 1 : response.status,
@@ -38616,6 +38788,16 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         }
 
         Play_AdReloadKept();
+    }
+
+    //A reload of the stream already playing failed before it had any playlist: the picture is still
+    //there, only the reload is dropped. A stream that really ended is reported by the player itself
+    function PlayHLS_AdReloadFailed(checkResult) {
+        if (!PlayHLS_AdKeepsCurrent(checkResult)) return false;
+
+        PlayHLS_AdKeepCurrent(checkResult, 'the reload failed, keeping the current playback');
+
+        return true;
     }
 
     function PlayHLS_AdLog(message) {
@@ -40540,8 +40722,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
     function PlayVod_loadDataResultSub(response) {
         if (!PlayVod_isOn) return;
 
-        //A null response comes from a failed token request, which carries no checkResult to
-        //validate, so still try the fallback for the current VOD
+        //Without a checkResult to validate still try the fallback for the current VOD
         if (!response) {
             PlayVodNoSub_Try(PlayVod_NotSub);
             return;
@@ -48186,13 +48367,19 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
                 live: {},
                 vod: {},
                 clip: {},
-                saved: {}
+                saved: {},
+                favorites: {}
             };
         }
 
         //saved came later, existing stored history lacks the key
         if (!Main_values_History_data[AddUser_UsernameArray[0].id].deleted.saved) {
             Main_values_History_data[AddUser_UsernameArray[0].id].deleted.saved = {};
+        }
+
+        //Same for favorites
+        if (!Main_values_History_data[AddUser_UsernameArray[0].id].deleted.favorites) {
+            Main_values_History_data[AddUser_UsernameArray[0].id].deleted.favorites = {};
         }
     }
 
@@ -49040,15 +49227,20 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
     //Shared by the card Options panel, the channel page and the player menu. Returns true when the
     //channel is a favorite after the call
     function Screens_FavoriteToggle(channelId, channelName) {
-        var favorites;
+        var favorites, deleted;
 
         Screens_FavoritesSetDefaultObj();
+        Screens_checkDeleteObj();
         channelId = channelId.toString();
         favorites = Main_values_History_data[AddUser_UsernameArray[0].id].favorites;
+        deleted = Main_values_History_data[AddUser_UsernameArray[0].id].deleted.favorites;
 
         if (favorites[channelId]) {
             delete favorites[channelId];
+            //So a sync removes it from the other devices, and doesn't bring it back from the backup
+            deleted[channelId] = {date: new Date().getTime()};
         } else {
+            delete deleted[channelId];
             favorites[channelId] = {};
             favorites[channelId].date = new Date().getTime();
             favorites[channelId].data = [];
