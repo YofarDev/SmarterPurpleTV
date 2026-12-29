@@ -1237,3 +1237,10 @@ function OSInterface_IsRequestPageCurrent(page) {
         return true;
     }
 }
+
+function OSInterface_PerspectiveAvailable() {
+    return Main_IsOn_OSInterface && typeof Android.vodPerspective === 'function';
+}
+function OSInterface_Perspective(action,pin,clock) {
+    return Android.vodPerspective(action,pin ? pin.url : '',pin ? pin.playlist : '',clock || 0,pin ? pin.clock : 0);
+}

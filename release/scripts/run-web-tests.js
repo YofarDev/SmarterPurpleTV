@@ -34,6 +34,7 @@ var TESTS = [
     'home-ui',
     'js-guards',
     'navigation',
+    'perspectives',
     'phonechat',
     'phonechat-collector',
     'player-feed',

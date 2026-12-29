@@ -687,6 +687,8 @@ function PlayVod_UpdateHistory(screen, saveOffset) {
 }
 
 function PlayVod_ClearVod() {
+    PerspectivePeaks_Clear();
+    if (OSInterface_PerspectiveAvailable()) OSInterface_Perspective("Stop");
     //Main_Log('PlayVod_ClearVod');
 
     PlayVod_ScrubHoldStop(false);
@@ -849,6 +851,7 @@ var PlayVod_ProgresMinSize = -0.5;
 var PlayVod_ProgresYoffset = '%, -27%)';
 
 function PlayVod_ProgressBarrUpdate(current_time_seconds, duration_seconds, update_bar) {
+    PerspectivePeaks_Draw(duration_seconds);
     Main_textContentWithEle(Play_BottonIcons_Progress_CurrentTime, Play_timeS(current_time_seconds));
 
     //Prevent divider by null or zero

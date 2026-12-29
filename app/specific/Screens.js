@@ -951,6 +951,7 @@ function Screens_createCellVod(id, idArray, valuesArray, key, Extra_when, Extra_
         idArray[8] +
         id +
         '">' +
+        (Perspective_Overlap(valuesArray) ? '↔ ' : '') +
         Play_timeS(valuesArray[11]) +
         '</span>' +
         STR_SPACE_HTML +

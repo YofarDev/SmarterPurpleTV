@@ -21,6 +21,7 @@ function runJava() {
                     '-d',
                     output,
                     'apk/app/src/main/java/com/fgl27/twitch/SegmentWallClock.java',
+                    'apk/app/src/main/java/com/fgl27/twitch/VodTiming.java',
                     'release/scripts/java/SegmentWallClockTest.java'
                 ]
             ],

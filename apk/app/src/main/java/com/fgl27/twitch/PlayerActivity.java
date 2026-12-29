@@ -719,7 +719,8 @@ public class PlayerActivity extends Activity {
                     trackSelectorParameters[PlayerObj[PlayerObjPosition].trackSelectorParametersPosition]
                 );
 
-            DefaultRenderersFactory renderersFactory = new DefaultRenderersFactory(this);
+            DefaultRenderersFactory renderersFactory = PlayerObjPosition == 0 && PlayerObj[0].Type == 2
+                ? primaryEnvelope.factory(this) : new DefaultRenderersFactory(this);
 
             //The preview player runs alongside the main player, on devices that allow a single hardware decoder instance
             //the hardware decoder init fails (error 4001), fall back to the next decoder, the blacklisted software ones last
@@ -909,7 +910,131 @@ public class PlayerActivity extends Activity {
         }
     }
 
-    //Stop the player called from js, clear it all
+    private final VodEnvelope primaryEnvelope = new VodEnvelope();
+    private final VodEnvelope secondaryEnvelope = new VodEnvelope();
+    private ExoPlayer secondVod;
+    private PlayerView secondView;
+    private volatile String secondStatus = "off";
+    private long firstStart, secondStart, secondOrigin, manualOffset, matchingUntil, lastCorrection;
+    private final Runnable syncVod = this::syncVodTick;
+
+    private void stopSecondVod() {
+        MainThreadHandler.removeCallbacks(syncVod);
+        secondStatus = "off";
+        if (secondVod == null) return;
+        cancelMatch();
+        if (secondView != null) {
+            secondView.setPlayer(null);
+            VideoHolder.removeView(secondView);
+        }
+        secondVod.release();
+        secondVod = null;
+        secondView = null;
+    }
+
+    private void cancelMatch() {
+        if (matchingUntil != 0) {
+            primaryEnvelope.finish();
+            secondaryEnvelope.finish();
+            matchingUntil = 0;
+        }
+    }
+
+    private void syncVodTick() {
+        if (secondVod == null) return;
+        ExoPlayer main = PlayerObj[0].player;
+        if (main == null || PlayerObj[0].Type != 2) {
+            stopSecondVod();
+            return;
+        }
+        long now = android.os.SystemClock.elapsedRealtime();
+        long target = main.getCurrentPosition() + VodTiming.origin(firstStart, PlayerWallClockOffset)
+            - VodTiming.origin(secondStart, secondOrigin) + manualOffset;
+        long duration = secondVod.getDuration();
+        boolean outside = target < 0 || (duration > 0 && target >= duration);
+        boolean ready = main.isPlaying() && !outside;
+        secondView.setVisibility(outside ? View.INVISIBLE : View.VISIBLE);
+        secondVod.setPlayWhenReady(ready);
+        long error = target - secondVod.getCurrentPosition();
+        float speed = main.getPlaybackParameters().speed;
+        if (matchingUntil != 0) {
+            if (!ready || !secondVod.isPlaying() || Math.abs(error) > 500 || speed != 1f) {
+                cancelMatch();
+                Toast.makeText(this, "Audio match interrupted", Toast.LENGTH_SHORT).show();
+            } else if (now >= matchingUntil) {
+                int adjustment = VodTiming.match(primaryEnvelope.finish(), secondaryEnvelope.finish());
+                matchingUntil = 0;
+                if (adjustment != Integer.MIN_VALUE) manualOffset += adjustment - error;
+                Toast.makeText(this, adjustment == Integer.MIN_VALUE ? "No clear shared audio" : "Audio matched", Toast.LENGTH_SHORT).show();
+            }
+        }
+        if (!outside && matchingUntil == 0 && secondVod.getPlaybackState() != Player.STATE_BUFFERING) {
+            if ((Math.abs(error) > 1800 || (!ready && Math.abs(error) > 200) ||
+                secondVod.getPlaybackState() == Player.STATE_ENDED) && now - lastCorrection > 1800) {
+                secondVod.seekTo(target);
+                lastCorrection = now;
+            } else if (ready) speed = VodTiming.speed(error, speed);
+        }
+        if (secondVod.getPlaybackParameters().speed != speed) secondVod.setPlaybackSpeed(speed);
+        secondStatus = outside ? "Outside overlap" : matchingUntil != 0 ? "Matching…" : (manualOffset / 1000.0) + " s";
+        MainThreadHandler.postDelayed(syncVod, 500);
+    }
+
+    private void startSecondVod(String url, String playlist, long mainDate, long otherDate) {
+        if (PlayerObj[0].player == null || PlayerObj[0].Type != 2 || MultiStreamEnable || PicturePicture) {
+            Toast.makeText(this, "Open a VOD before starting dual view", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        stopSecondVod();
+        firstStart = mainDate;
+        secondStart = otherDate;
+        lastCorrection = manualOffset = secondOrigin = 0;
+        secondVod = new ExoPlayer.Builder(this, secondaryEnvelope.factory(this))
+            .setLoadControl(Tools.getLoadControl(BUFFER_SIZE[1], DeviceRam / 2)).build();
+        secondVod.setTrackSelectionParameters(secondVod.getTrackSelectionParameters().buildUpon().setMaxVideoSize(854, 480).build());
+        secondVod.setVolume(0);
+        secondView = new PlayerView(this);
+        secondView.setUseController(false);
+        if (secondView.getVideoSurfaceView() instanceof SurfaceView) {
+            ((SurfaceView) secondView.getVideoSurfaceView()).setZOrderMediaOverlay(true);
+        }
+        secondView.setPlayer(secondVod);
+        VideoHolder.addView(secondView, new FrameLayout.LayoutParams(VideoHolder.getWidth() * 2 / 5,
+            VideoHolder.getHeight() * 2 / 5, Gravity.TOP | Gravity.RIGHT));
+        secondVod.addListener(new Player.Listener() {
+            @Override
+            public void onPlayerError(PlaybackException error) {
+                ExoPlayer failed = secondVod;
+                MainThreadHandler.post(() -> {
+                    if (failed != secondVod) return;
+                    stopSecondVod();
+                    Toast.makeText(PlayerActivity.this, "Second VOD unavailable. Try pinning it again.", Toast.LENGTH_LONG).show();
+                });
+            }
+
+            @Override
+            public void onMetadata(Metadata metadata) {
+                if (secondVod == null) return;
+                for (int i = 0; i < metadata.length(); i++) {
+                    if (!(metadata.get(i) instanceof TextInformationFrame)) continue;
+                    TextInformationFrame frame = (TextInformationFrame) metadata.get(i);
+                    for (String value : frame.values) {
+                        long wall = SegmentWallClock.fromFrame(frame.id, value);
+                        if (wall > 0) secondOrigin = wall - secondVod.getCurrentPosition();
+                        if (wall > 0 && SegmentWallClock.isPrecise(frame.id)) return;
+                    }
+                }
+            }
+        });
+        long initial = PlayerObj[0].player.getCurrentPosition() + VodTiming.origin(mainDate, PlayerWallClockOffset) - otherDate;
+        secondVod.setMediaSource(
+            Tools.buildMediaSource(Uri.parse(url), this, 2, getLowLatency(2), false, playlist, userAgent),
+            Math.max(0, initial)
+        );
+        secondVod.prepare();
+        syncVodTick();
+    }
+
     private void ResetPlayerState() {
         PicturePicture = false;
 
@@ -923,6 +1048,7 @@ public class PlayerActivity extends Activity {
 
     //Main release function
     private void releasePlayer(int position) {
+        if (position == 0) stopSecondVod();
         if (BuildConfig.DEBUG) {
             Log.i(TAG, "releasePlayer start position " + position);
         }
@@ -4042,6 +4168,38 @@ public class PlayerActivity extends Activity {
         @JavascriptInterface
         public long gettime() {
             return PlayerCurrentPosition > 0 ? PlayerCurrentPosition : 0;
+        }
+
+        @JavascriptInterface
+        public String vodPerspective(String action, String url, String playlist, long mainDate, long otherDate) {
+            if ("status".equals(action)) return secondStatus;
+            runOnUiThread(() -> {
+                if ("Start".equals(action)) {
+                    if (url.startsWith("https://") && mainDate > 0 && otherDate > 0) {
+                        try {
+                            startSecondVod(url, playlist, mainDate, otherDate);
+                        } catch (RuntimeException error) {
+                            stopSecondVod();
+                            Toast.makeText(PlayerActivity.this, "Unable to open second view", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                } else if ("Stop".equals(action)) stopSecondVod();
+                else if (secondVod != null) {
+                    cancelMatch();
+                    if ("Reset".equals(action)) manualOffset = 0;
+                    if ("Earlier".equals(action)) manualOffset -= 500;
+                    if ("Later".equals(action)) manualOffset += 500;
+                    if ("Align".equals(action)) {
+                        long start = android.os.SystemClock.elapsedRealtime() + 1000;
+                        primaryEnvelope.begin(start);
+                        secondaryEnvelope.begin(start);
+                        matchingUntil = start + 9000;
+                    }
+                    MainThreadHandler.removeCallbacks(syncVod);
+                    syncVodTick();
+                }
+            });
+            return "Align".equals(action) ? "Matching shared audio for 10 seconds at normal speed" : "";
         }
 
         @JavascriptInterface

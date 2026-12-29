@@ -115,6 +115,14 @@ public final class AdPlaylistFilterTest {
             "#EXT-X-DATERANGE:ID=\"source-3\",CLASS=\"twitch-stream-source\",START-DATE=\"2026-10-24T06:52:00.000Z\",END-ON-NEXT=YES,X-TV-TWITCH-STREAM-SOURCE=\"live\"\n" +
             segments("live_0", "live_1");
 
+        // A broadcaster outage and a change of segment length must survive the filter.
+        String before = datedSegments(0, "live_0", "live_1");
+        String after = datedSegments(94000, "live_2").replace("2.000,", "1.984,");
+        String recovery = LIVE_HEADER + before + "#EXT-X-DISCONTINUITY\n" + after;
+        check(recovery.equals(s(filter("https://euw11.playlist.ttvnw.net/v1/playlist/recovery.m3u8", recovery))), "90 s PDT gap and fractional EXTINF retained");
+        String alternate = LIVE_HEADER + before + "#EXT-X-DISCONTINUITY\n" + datedSegments(94000, "live_alt");
+        check(alternate.equals(s(filter("https://euw11.playlist.ttvnw.net/v1/playlist/alternate.m3u8", alternate))), "alternate quality keeps the same restart time");
+
         //A clean playlist passes through untouched
         byte[] r = filter(url, live);
         check(r != null && Arrays.equals(r, live.getBytes(StandardCharsets.UTF_8)), "clean playlist served unchanged");

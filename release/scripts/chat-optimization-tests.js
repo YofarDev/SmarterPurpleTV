@@ -415,7 +415,7 @@ for (const rate of [20, 100]) for (const delay of [0, 5000, 30000]) {
         Object.defineProperty(el, 'firstChild', {get: () => el.children[0] || null});
         return el;
     };
-    Object.assign(s, {Play_ChatEnable: true, ChatLive_chat_line_class: 'chat_line_holder', ChatLive_Individual_Background: 0});
+    Object.assign(s, {PerspectiveChat: {mode: 0}, Play_ChatEnable: true, ChatLive_chat_line_class: 'chat_line_holder', ChatLive_Individual_Background: 0});
     const div = mockDiv();
     s.Chat_div = [div, chat1];
     h.advance(h.now() + interval);

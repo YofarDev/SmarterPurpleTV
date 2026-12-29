@@ -187,7 +187,7 @@ function ChatLive_IsOnChannel(chat_number, Channel_id) {
     );
 }
 
-function ChatLive_Init(chat_number, SkipClear) {
+function ChatLive_Init(chat_number, SkipClear, source) {
     try {
         if (!SkipClear) {
             ChatLive_Clear(chat_number);
@@ -204,8 +204,8 @@ function ChatLive_Init(chat_number, SkipClear) {
 
         ChatLive_SetOptions(
             chat_number,
-            !chat_number ? Play_data.data[14] : PlayExtra_data.data[14],
-            !chat_number ? Play_data.data[6] : PlayExtra_data.data[6]
+            source ? source[14] : !chat_number ? Play_data.data[14] : PlayExtra_data.data[14],
+            source ? source[6] : !chat_number ? Play_data.data[6] : PlayExtra_data.data[6]
         );
         ChatLive_StartShared(chat_number, Chat_Id[chat_number]);
         ChatLive_EmoteLiveStart(chat_number, Chat_Id[chat_number]);
@@ -1932,7 +1932,7 @@ function ChatLive_loadChat(chat_number, id, SkipStartLine) {
         ChatLive_LineAdd({
             chat_number: chat_number,
             message:
-                ChatLive_LineAddSimple(STR_LOADING_CHAT + STR_SPACE_HTML + (!chat_number ? Play_data.data[1] : PlayExtra_data.data[1])) +
+                ChatLive_LineAddSimple(STR_LOADING_CHAT + STR_SPACE_HTML + ChatLive_selectedChannel[chat_number]) +
                 STR_SPACE_HTML +
                 STR_LIVE
         });
@@ -3174,6 +3174,7 @@ function ChatLive_ElementAdd(messageObj) {
         chat_line_holder.className = ChatLive_AniClassName(messageObj.chat_number);
         ChatLive_ElementAddCheckExtra(messageObj);
         ChatLive_InsertLine(messageObj.chat_number, chat_line_holder);
+        if (PerspectiveChat.mode) PerspectiveChat_Add(messageObj);
     } else {
         chat_line_holder.className = 'chat_line_holder';
         Chat_div[messageObj.chat_number].insertBefore(chat_line_holder, Chat_div[messageObj.chat_number].childNodes[0]);

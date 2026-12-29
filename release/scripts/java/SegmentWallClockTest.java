@@ -28,6 +28,29 @@ public final class SegmentWallClockTest {
         check(SegmentWallClock.isPrecise("TXXX") ? 1 : 0, 1, "TXXX is the precise source");
         check(SegmentWallClock.isPrecise("TDEN") ? 1 : 0, 0, "TDEN is not precise");
 
+        // Two HLS renditions with different segment boundaries and a 90 s broadcaster outage.
+        long epoch = SegmentWallClock.fromFrame("TDEN", "2026-12-29T00:00:00");
+        long high = SegmentWallClock.fromFrame("TDEN", "2026-12-29T00:01:40") - 10000;
+        long low = SegmentWallClock.fromFrame("TDEN", "2026-12-29T00:01:42") - 12000;
+        check(VodTiming.origin(epoch, high), epoch + 90000, "ID3 restores removed gap");
+        check(VodTiming.origin(epoch, high), VodTiming.origin(epoch, low), "rendition change retains origin");
+        check(VodTiming.origin(epoch, 0), epoch, "missing ID3");
+        check(VodTiming.origin(epoch, epoch + 86400000), epoch, "implausible discontinuity");
+        check(VodTiming.speed(400, 1f) > 1f ? 1 : 0, 1, "late follower accelerates");
+        check(VodTiming.speed(-400, 1f) < 1f ? 1 : 0, 1, "early follower slows");
+        check(Math.round(VodTiming.speed(100, 1.5f) * 100), 150, "respect selected speed");
+        double[] a = new double[450], b = new double[450];
+        check(VodTiming.match(a, b), Integer.MIN_VALUE, "silence cannot match");
+        java.util.Random random = new java.util.Random(1);
+        for (int i = 0; i < a.length; i++) a[i] = random.nextDouble();
+        for (int i = 24; i < b.length; i++) b[i] = a[i - 24] * 0.3;
+        check(VodTiming.match(a, b), 480, "shared audio gain and delay");
+        check(VodTiming.match(b, a), -480, "reverse delay");
+        for (int i = 0; i < b.length; i++) b[i] = random.nextDouble();
+        check(VodTiming.match(a, b), Integer.MIN_VALUE, "different broadcasts");
+        for (int i = 0; i < b.length; i++) a[i] = b[i] = i % 20;
+        check(VodTiming.match(a, b), Integer.MIN_VALUE, "ambiguous pattern");
+
         System.out.println(passed + " segment wall clock checks passed");
     }
 }
