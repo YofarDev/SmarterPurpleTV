@@ -533,4 +533,17 @@ for (const step of ['voteAmount', 'voteConfirm']) {
     equal(w.countdown('poll'), '', 'and gone for good after it');
 })();
 
+/* If a poll rolls over or closes while a vote is in flight, "Sending…" must not stick forever */
+(function () {
+    const w = open('poll');
+    w.press('ENTER');
+    w.advance(800);
+    w.press('ENTER');
+    equal(w.status(), 'Sending…', 'vote is in flight');
+    //A new poll replaces the old one before the send response returns
+    w.push(poll({id: 'poll2', title: 'Next poll'}));
+    w.reply(200, {data: {result: {error: null}}});
+    check(w.status() !== 'Sending…', 'Sending… is cleared when the poll changed while the vote was in flight');
+})();
+
 console.log(checks + ' vote and bet checks passed');

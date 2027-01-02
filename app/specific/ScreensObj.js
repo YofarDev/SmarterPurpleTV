@@ -3004,13 +3004,16 @@ function ScreensObj_Blocked() {
                 }
             },
             blocked_concatenate: function () {
-                var type = this.isGame ? 'game' : 'channel';
-                this.data =
-                    AddUser_UserIsSet() &&
-                    Main_values_History_data[AddUser_UsernameArray[0].id].blocked &&
-                    Main_values_History_data[AddUser_UsernameArray[0].id].blocked[type]
-                        ? Object.values(Main_values_History_data[AddUser_UsernameArray[0].id].blocked[type])
-                        : [];
+                var type = this.isGame ? 'game' : 'channel',
+                    blockedMap =
+                        AddUser_UserIsSet() &&
+                        Main_values_History_data[AddUser_UsernameArray[0].id].blocked &&
+                        Main_values_History_data[AddUser_UsernameArray[0].id].blocked[type];
+                this.data = blockedMap
+                    ? Object.keys(blockedMap).map(function (k) {
+                          return blockedMap[k];
+                      })
+                    : [];
 
                 this.blockedSort();
                 this.dataEnded = true;

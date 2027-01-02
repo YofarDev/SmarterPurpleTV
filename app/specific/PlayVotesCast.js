@@ -474,6 +474,9 @@ function PlayVotesCast_SendSuccess(obj, key, id) {
             item.mine = {choice: sent.choice, points: (item.mine ? item.mine.points : 0) + sent.points};
             if (sent.points && PlayVotes_Balance) PlayVotes_Balance = Math.max(0, PlayVotes_Balance - sent.points);
             PlayVotesCast_Say(sent.type === 'poll' ? STR_VOTES_VOTE_SENT : STR_VOTES_BET_SENT);
+        } else if (PlayVotesCast_Message === STR_VOTES_SENDING) {
+            //The poll or prediction closed or rolled over while the send was in flight: drop the sticky Sending label
+            PlayVotesCast_Say('');
         }
     }
 

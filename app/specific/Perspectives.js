@@ -14,8 +14,10 @@ function PerspectiveChat_Start(mode, slot) {
     PerspectiveChat_Stop();
     if (Play_MultiEnable) ChatLive_Clear(1);
     if (!mode) return;
-    if (Play_MultiEnable) ChatLive_Init(1, false, Play_MultiArray[slot].data);
-    else if (!Chat_Id[1]) ChatLive_Init(1);
+    if (Play_MultiEnable) {
+        if (!Play_MultiArray[slot] || !Play_MultiArray[slot].data || !Play_MultiArray[slot].data.length) return;
+        ChatLive_Init(1, false, Play_MultiArray[slot].data);
+    } else if (!Chat_Id[1]) ChatLive_Init(1);
     state.mode = mode;
     state.slot = slot;
     state.panel = document.createElement('div');
@@ -36,17 +38,23 @@ function PerspectiveChat_Draw() {
     if (!state.mode) return;
     if (!Play_isOn || (!Play_MultiEnable && !PlayExtra_PicturePicture) || Main_values.Play_ChatForceDisable) return PerspectiveChat_Stop();
     if (Play_MultiEnable) {
-        var source = Play_MultiArray[state.slot].data;
-        if (!source[14] || source[14] === Play_data.data[14]) return PerspectiveChat_Start(0, 0);
+        var source = Play_MultiArray[state.slot] && Play_MultiArray[state.slot].data;
+        if (!source || !source[14] || source[14] === Play_data.data[14]) return PerspectiveChat_Start(0, 0);
         if (String(source[14]) !== String(ChatLive_selectedChannel_id[1])) ChatLive_Init(1, false, source);
     }
     state.panel.style.visibility = PlayerUI_State.frames.length ? 'hidden' : 'visible';
     var lines = [],
+        kept = [],
         i,
         item;
-    for (i = state.lines.length - 1; i >= 0 && lines.length < 8; i--) {
+    for (i = 0; i < state.lines.length; i++) {
         item = state.lines[i];
-        if (Chat_div[item.number].contains(item.el)) lines.unshift('#' + item.channel + '  ' + item.el.textContent.slice(0, 110));
+        if (Chat_div[item.number] && Chat_div[item.number].contains(item.el)) kept.push(item);
+    }
+    state.lines = kept;
+    for (i = Math.max(0, kept.length - 8); i < kept.length; i++) {
+        item = kept[i];
+        lines.push('#' + item.channel + '  ' + item.el.textContent.slice(0, 110));
     }
     var text = '#' + ChatLive_selectedChannel[0] + '  +  #' + ChatLive_selectedChannel[1] + ' · Read only\n' + lines.join('\n');
     if (state.panel.textContent !== text) {
@@ -122,7 +130,7 @@ function PerspectivePeaks_Observe(comment) {
         b = s.bin = {t: t, count: 0, emotes: 0, caps: 0, complete: !!b && t === b.t + 10};
     }
     b.count++;
-    var parts = comment.message.fragments || [],
+    var parts = (comment && comment.message && comment.message.fragments) || [],
         text = '',
         emote = false;
     for (var i = 0; i < parts.length; i++) {
@@ -147,14 +155,17 @@ function PerspectivePeaks_Draw(duration) {
     s.duration = duration;
     s.gap = gap;
     s.dirty = false;
+    var frag = document.createDocumentFragment();
     s.points.forEach(function (t) {
         if (t < gap || t - gap >= duration) return;
         var dot = document.createElement('span');
         dot.style.cssText = 'position:absolute;bottom:0;background:#ffca58;width:.35vh;height:100%;left:' + ((t - gap) * 100) / duration + '%';
-        s.layer.appendChild(dot);
+        frag.appendChild(dot);
     });
+    s.layer.appendChild(frag);
 }
 function PerspectivePeaks_Jump(dir) {
+    if (!PlayVod_isOn || PlayClip_isOn || !Play_DurationSeconds) return;
     var points = PerspectivePeaks.points || [],
         gap = Chat_VodGap(),
         now = OSInterface_gettime() / 1000;

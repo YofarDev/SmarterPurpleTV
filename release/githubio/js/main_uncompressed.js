@@ -770,6 +770,13 @@
         STR_PLAYER_RES_MAIN,
         STR_PLAYER_RES_SMALL,
         STR_HIDE_PLAYER_CLOCK,
+        STR_PLAYER_HEADER_BG,
+        STR_PLAYER_HEADER_BG_SUMMARY,
+        STR_PLAYER_HEADER_BG_GRADIENT,
+        STR_PLAYER_HEADER_BG_DARK,
+        STR_PLAYER_HEADER_SIZE,
+        STR_PLAYER_HEADER_SIZE_SUMMARY,
+        STR_PLAYER_HEADER_SIZE_ARRAY,
         STR_HIDE_MAIN_CLOCK,
         STR_HIDE_MAIN_SCREEN_TITLE,
         STR_HIDE_ETC_HELP_INFO,
@@ -3719,6 +3726,15 @@
         STR_FROM_SIMPLE = 'from';
         STR_HIDE_MAIN_CLOCK = 'Hide main screen clock';
         STR_HIDE_PLAYER_CLOCK = 'Hide player clock';
+        STR_PLAYER_HEADER_BG = 'Player header background';
+        STR_PLAYER_HEADER_BG_SUMMARY =
+            'Use a darker solid backdrop behind the channel name, stream title, duration and viewer count in the player for easier reading over bright video.';
+        STR_PLAYER_HEADER_BG_GRADIENT = 'Gradient';
+        STR_PLAYER_HEADER_BG_DARK = 'Dark';
+        STR_PLAYER_HEADER_SIZE = 'Player header text size';
+        STR_PLAYER_HEADER_SIZE_SUMMARY =
+            'Makes the channel name, stream title, duration and viewer count larger in the player without changing the rest of the app.';
+        STR_PLAYER_HEADER_SIZE_ARRAY = ['Normal', 'Large', 'Extra large'];
         STR_HIDE_MAIN_SCREEN_TITLE = 'Hide main screen title';
         STR_HIDE_MAIN_SCREEN_TITLE_SUMMARY = 'The center title, lives, clips, settings etc ...';
         STR_HIDE_ETC_HELP_INFO = 'Hide on-screen navigation tips';
@@ -5427,6 +5443,15 @@
         STR_FROM_SIMPLE = 'depuis';
         STR_HIDE_MAIN_CLOCK = "Masquer l'horloge de l'écran principal";
         STR_HIDE_PLAYER_CLOCK = "Masquer l'horloge du lecteur";
+        STR_PLAYER_HEADER_BG = "Fond de l'en-tête du lecteur";
+        STR_PLAYER_HEADER_BG_SUMMARY =
+            'Affiche un fond sombre derrière le nom de la chaîne, le titre, la durée et le nombre de spectateurs dans le lecteur pour mieux lire sur une image claire.';
+        STR_PLAYER_HEADER_BG_GRADIENT = 'Dégradé';
+        STR_PLAYER_HEADER_BG_DARK = 'Sombre';
+        STR_PLAYER_HEADER_SIZE = "Taille du texte de l'en-tête du lecteur";
+        STR_PLAYER_HEADER_SIZE_SUMMARY =
+            "Agrandit le nom de la chaîne, le titre, la durée et le nombre de spectateurs dans le lecteur sans changer le reste de l'application.";
+        STR_PLAYER_HEADER_SIZE_ARRAY = ['Normale', 'Grande', 'Très grande'];
         STR_HIDE_MAIN_SCREEN_TITLE = "Masquer le titre de l'écran principal";
         STR_HIDE_MAIN_SCREEN_TITLE_SUMMARY = 'Le titre au centre : lives, clips, paramètres, etc.';
         STR_HIDE_ETC_HELP_INFO = "Masquer les aides de navigation à l'écran";
@@ -10325,6 +10350,7 @@
         try {
             offset =
                 Settings_value.global_font_offset.values[Main_getItemInt('global_font_offset', Settings_value.global_font_offset.defaultValue) - 1];
+            if (typeof offset !== 'number') offset = 0;
         } catch (e) {
             offset = 0;
         }
@@ -10432,15 +10458,17 @@
         VersionBase: '3.0',
         publishVersionCode: 413, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
         ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/413/SmarterPurpleTV_3_0_413.apk',
-        WebVersion: 'December 29 2026',
+        WebVersion: 'January 2 2027',
         WebTag: 833, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
         changelog: [
             {
-                title: 'December 29 2026 (Web 833 / APK 413)',
+                title: 'January 2 2027 (Web 833 / APK 413)',
                 changes: [
+                    'New: clearer player header with a darker backdrop option, larger header text sizes and a wider global font size offset (#76)',
                     'New: merge two live chats or show mentions from both in the More menu',
                     'New: jump between peaks in loaded VOD chat and see them on the timeline',
-                    'New: pin one VOD and play it alongside another with automatic timing correction and optional shared audio matching'
+                    'New: pin one VOD and play it alongside another with automatic timing correction and optional shared audio matching',
+                    'Fixed: raid following after picture in picture or multistream, quality restore on channel switches, preview stream resets, delayed stream-ended timers, duplicate accounts, gifted sub notices, timeout chat cleanup, and words like "constructor" in chat'
                 ]
             },
             {
@@ -12109,6 +12137,18 @@
         var data = parsed && parsed.data;
         if (data && data.length) {
             AddUser_Username = data[0];
+            var existingPos = -1,
+                i = 0,
+                len = AddUser_UsernameArray.length;
+            for (i; i < len; i++) {
+                if (
+                    Main_A_equals_B(AddUser_UsernameArray[i].id + '', AddUser_Username.id + '') ||
+                    Main_A_equals_B((AddUser_UsernameArray[i].name || '').toLowerCase(), (AddUser_Username.login || '').toLowerCase())
+                ) {
+                    existingPos = i;
+                    break;
+                }
+            }
             var userObj = {
                 name: AddUser_Username.login,
                 id: AddUser_Username.id,
@@ -12121,7 +12161,12 @@
                 expires_when: 0,
                 timeout_id: null
             };
-            AddUser_UsernameArray.push(userObj);
+            if (existingPos !== -1) {
+                Main_clearTimeout(AddUser_UsernameArray[existingPos].timeout_id);
+                AddUser_UsernameArray[existingPos] = userObj;
+            } else {
+                AddUser_UsernameArray.push(userObj);
+            }
             delete AddUser_UsernameArrayRemoved[userObj.id];
 
             if (!Main_values_History_data[userObj.id]) {
@@ -12139,7 +12184,7 @@
             AddUser_exit();
             Main_values.Main_Go = Main_Users;
             Main_HideLoadDialog();
-            if (AddUser_UsernameArray.length === 1) {
+            if (AddUser_UsernameArray.length === 1 || existingPos === 0) {
                 AddUser_SaveNewUserRefreshTokens(0);
             }
             Main_SwitchScreen();
@@ -16696,7 +16741,7 @@
 
                 emoticon.code = emoteReplace[emoticon.name] || emoticon.name;
 
-                replaceDark = emoticon.theme_mode.includes('dark');
+                replaceDark = Boolean(emoticon.theme_mode && emoticon.theme_mode.indexOf('dark') !== -1);
                 srcset = ChatLive_Twitch_srcset(emoticon.images, replaceDark);
 
                 url = emoteURLFromObj(emoticon.images, replaceDark);
@@ -18503,10 +18548,8 @@
             //check if who received a sub is current active user
             if (
                 ChatLive_User_Set &&
-                recipient &&
-                recipientId &&
-                (Main_A_equals_B(recipient + '', AddUser_UsernameArray[0].id + '') ||
-                    Main_A_equals_B(recipientId.toLowerCase() + '', AddUser_UsernameArray[0].name.toLowerCase() + ''))
+                ((recipientId && Main_A_equals_B(recipientId + '', AddUser_UsernameArray[0].id + '')) ||
+                    (recipient && Main_A_equals_B(recipient.toLowerCase() + '', AddUser_UsernameArray[0].name.toLowerCase() + '')))
             ) {
                 ChatLive_Warn((isAnon ? STR_ANONYMOUS : tags['display-name']) + STR_GIFT_SUB, 10000);
             }
@@ -18567,7 +18610,7 @@
         //Remove the next to fix current... next will be lost as is not correctly formated
         if (Main_A_includes_B(mmessage, 'PRIVMSG')) mmessage = mmessage.split('@badge-info=')[0];
 
-        if (ChatLive_HideBots && mmessage && mmessage.startsWith('!') && mmessage.indexOf(' ') === -1) {
+        if (ChatLive_HideBots && mmessage && mmessage.charAt(0) === '!' && mmessage.indexOf(' ') === -1) {
             return;
         }
 
@@ -19211,8 +19254,9 @@
             }
 
             try {
-                //Array.prototype maybe not supported by all browsers
-                Array.prototype.forEach.call(array, function (el) {
+                //Snapshot the live HTMLCollection before removing classId so no elements are skipped
+                var elements = Array.prototype.slice.call(array);
+                elements.forEach(function (el) {
                     if (el) {
                         if (ChatLive_ClearChatGrey) {
                             //Keep the messages on screen, only fade the whole line
@@ -28041,8 +28085,10 @@
         PerspectiveChat_Stop();
         if (Play_MultiEnable) ChatLive_Clear(1);
         if (!mode) return;
-        if (Play_MultiEnable) ChatLive_Init(1, false, Play_MultiArray[slot].data);
-        else if (!Chat_Id[1]) ChatLive_Init(1);
+        if (Play_MultiEnable) {
+            if (!Play_MultiArray[slot] || !Play_MultiArray[slot].data || !Play_MultiArray[slot].data.length) return;
+            ChatLive_Init(1, false, Play_MultiArray[slot].data);
+        } else if (!Chat_Id[1]) ChatLive_Init(1);
         state.mode = mode;
         state.slot = slot;
         state.panel = document.createElement('div');
@@ -28063,17 +28109,23 @@
         if (!state.mode) return;
         if (!Play_isOn || (!Play_MultiEnable && !PlayExtra_PicturePicture) || Main_values.Play_ChatForceDisable) return PerspectiveChat_Stop();
         if (Play_MultiEnable) {
-            var source = Play_MultiArray[state.slot].data;
-            if (!source[14] || source[14] === Play_data.data[14]) return PerspectiveChat_Start(0, 0);
+            var source = Play_MultiArray[state.slot] && Play_MultiArray[state.slot].data;
+            if (!source || !source[14] || source[14] === Play_data.data[14]) return PerspectiveChat_Start(0, 0);
             if (String(source[14]) !== String(ChatLive_selectedChannel_id[1])) ChatLive_Init(1, false, source);
         }
         state.panel.style.visibility = PlayerUI_State.frames.length ? 'hidden' : 'visible';
         var lines = [],
+            kept = [],
             i,
             item;
-        for (i = state.lines.length - 1; i >= 0 && lines.length < 8; i--) {
+        for (i = 0; i < state.lines.length; i++) {
             item = state.lines[i];
-            if (Chat_div[item.number].contains(item.el)) lines.unshift('#' + item.channel + '  ' + item.el.textContent.slice(0, 110));
+            if (Chat_div[item.number] && Chat_div[item.number].contains(item.el)) kept.push(item);
+        }
+        state.lines = kept;
+        for (i = Math.max(0, kept.length - 8); i < kept.length; i++) {
+            item = kept[i];
+            lines.push('#' + item.channel + '  ' + item.el.textContent.slice(0, 110));
         }
         var text = '#' + ChatLive_selectedChannel[0] + '  +  #' + ChatLive_selectedChannel[1] + ' · Read only\n' + lines.join('\n');
         if (state.panel.textContent !== text) {
@@ -28149,7 +28201,7 @@
             b = s.bin = {t: t, count: 0, emotes: 0, caps: 0, complete: !!b && t === b.t + 10};
         }
         b.count++;
-        var parts = comment.message.fragments || [],
+        var parts = (comment && comment.message && comment.message.fragments) || [],
             text = '',
             emote = false;
         for (var i = 0; i < parts.length; i++) {
@@ -28174,14 +28226,17 @@
         s.duration = duration;
         s.gap = gap;
         s.dirty = false;
+        var frag = document.createDocumentFragment();
         s.points.forEach(function (t) {
             if (t < gap || t - gap >= duration) return;
             var dot = document.createElement('span');
             dot.style.cssText = 'position:absolute;bottom:0;background:#ffca58;width:.35vh;height:100%;left:' + ((t - gap) * 100) / duration + '%';
-            s.layer.appendChild(dot);
+            frag.appendChild(dot);
         });
+        s.layer.appendChild(frag);
     }
     function PerspectivePeaks_Jump(dir) {
+        if (!PlayVod_isOn || PlayClip_isOn || !Play_DurationSeconds) return;
         var points = PerspectivePeaks.points || [],
             gap = Chat_VodGap(),
             now = OSInterface_gettime() / 1000;
@@ -28887,6 +28942,7 @@
 
         Play_isOn = true;
         Play_Playing = false;
+        Play_ClearEndTimers();
         var skipTest = false;
 
         if (offline_chat) {
@@ -28895,6 +28951,11 @@
             Play_showBufferDialog();
             Play_loadData();
         } else {
+            //Opening from a preview skips Play_loadData: retire any pending load and ad-escape state of the previous stream
+            Play_ResetAdLoadState();
+            Play_loadDataId = new Date().getTime();
+            PlayHLS_AdKeepCurrentId = 0;
+
             Play_data.AutoUrl = Play_PreviewURL;
             Play_SkipStartAuto = !PlayClip_DontSkipStartAuto;
             Play_loadDataSuccessEnd(Play_PreviewResponseText, true, false, true);
@@ -29470,16 +29531,7 @@
             //A new open (another channel, a reopen) starts the escape ladder over: a previous
             //stream's exhausted rounds must not leave this one without escapes for minutes
             if (!keepCurrentOnAds) {
-                Play_AdBlockReloadRound = 0;
-                Play_AdBlockReloadSuppressUntil = 0;
-                //A hold released by leaving the previous stream says nothing about this one
-                Play_AdHoldEndedAt = 0;
-                //Neither does an ad free session kept for the previous one
-                Play_AdCleanSession = null;
-                Play_AdCleanTimerStop();
-                Play_AdCleanSwitchAt = 0;
-                //Or a clean look at its signed-in session
-                PlayHLS_AdRestoreCleanAt = 0;
+                Play_ResetAdLoadState();
             }
 
             //On resume to avoid out of sync resumes we run PP synchronous
@@ -29495,6 +29547,23 @@
                 PlayHLS_GetPlayListAsync(true, Play_data.data[6], Play_loadDataId, null, Play_loadDataResult);
             }
         } else Play_loadDataSuccessFake();
+    }
+
+    function Play_ResetAdLoadState() {
+        Play_AdRecheckStop();
+        Play_AdBlockReloadRound = 0;
+        Play_AdBlockReloadSuppressUntil = 0;
+        //A hold released by leaving the previous stream says nothing about this one
+        Play_AdHoldEndedAt = 0;
+        //Neither does an ad free session kept for the previous one
+        Play_AdCleanSession = null;
+        Play_AdCleanTimerStop();
+        Play_AdCleanSwitchAt = 0;
+        //Or a clean look / restore timer from its escape session
+        PlayHLS_AdRestoreCleanAt = 0;
+        PlayHLS_AdMainAutoplay = false;
+        PlayHLS_AdMainAnon = false;
+        PlayHLS_AdCancelRestore();
     }
 
     var Play_AdBlockReloadLast = 0;
@@ -29795,13 +29864,28 @@
         return Play_data_old.data.length > 0;
     }
 
+    var Play_ForbiddenLiveId;
+    var Play_PannelEndStartId;
+
+    function Play_ClearEndTimers() {
+        Main_clearTimeout(Play_ForbiddenLiveId);
+        Main_clearTimeout(Play_PannelEndStartId);
+    }
+
     function Play_ForbiddenLive() {
         Play_HideBufferDialog();
         Play_showWarningMiddleDialog(STR_FORBIDDEN, 3000);
 
-        Main_setTimeout(function () {
-            if (Play_isOn) Play_EndErrorStart();
-        }, 4000);
+        var loadId = Play_loadDataId,
+            channel = Play_data.data[14];
+
+        Play_ForbiddenLiveId = Main_setTimeout(
+            function () {
+                if (Play_isOn && Play_loadDataId === loadId && Play_data.data[14] === channel) Play_EndErrorStart();
+            },
+            4000,
+            Play_ForbiddenLiveId
+        );
     }
 
     //Browsers crash trying to get the streams link
@@ -30341,8 +30425,10 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         PlayVod_previews_clear();
 
         Play_Playing = false;
+        Play_ClearEndTimers();
         Main_removeEventListener('keydown', Play_handleKeyDown);
         if (clearChat) {
+            if (PerspectiveChat.mode) PerspectiveChat_Stop();
             ChatLive_Clear(0);
             //Not only in Play_shutdownStream: opening a VOD, a rewind or the search leaves the stream without it
             PlayRaid_Close();
@@ -30924,17 +31010,24 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             Play_showWarningDialog((fail_type === 1 ? STR_PLAYER_ERROR : STR_PLAYER_LAG_ERRO) + Play_GetErrorCode(errorCode), 2000);
         }
 
-        Main_setTimeout(
+        var loadId = PlayVodClip === 1 ? Play_loadDataId : PlayVodClip === 2 ? PlayVod_loadDataId : 0,
+            channel = PlayVodClip === 1 ? Play_data.data[14] : null;
+
+        Play_PannelEndStartId = Main_setTimeout(
             function () {
                 if (PlayVodClip === 1) {
+                    if (!Play_isOn || Play_loadDataId !== loadId || Play_data.data[14] !== channel) return;
                     //live
                     PlayExtra_ClearExtra();
                     Play_EndErrorStart();
                 } else {
+                    if (PlayVodClip === 2 && (!PlayVod_isOn || PlayVod_loadDataId !== loadId)) return;
+                    if (PlayVodClip === 3 && !PlayClip_isOn) return;
                     Play_PlayEndStart(PlayVodClip);
                 }
             },
-            PlayVodClip === 1 ? 2000 : 0 //Allow a delay before check the host, to make sure the server has updated
+            PlayVodClip === 1 ? 2000 : 0, //Allow a delay before check the host, to make sure the server has updated
+            Play_PannelEndStartId
         );
     }
 
@@ -37917,6 +38010,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
     }
 
     function PlayExtra_SetPanel() {
+        PlayRaid_Close();
         Play_controls[Play_controlsChatSide].setLabel();
         Play_controls[Play_controlsChatSide].setIcon();
 
@@ -37927,6 +38021,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
     }
 
     function PlayExtra_UnSetPanel() {
+        if (PerspectiveChat.mode) PerspectiveChat_Stop();
         PlayExtra_data = JSON.parse(JSON.stringify(Play_data_base));
         Play_controls[Play_controlsChatSide].setLabel();
         Play_controls[Play_controlsChatSide].setIcon();
@@ -37940,6 +38035,9 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         Main_ShowElement('stream_info');
 
         Play_AudioReset(0);
+        if (Play_isOn && !Play_MultiEnable && !PlayExtra_PicturePicture && Play_data.data.length > 14) {
+            PlayRaid_SetChannel(Play_data.data[14]);
+        }
     }
 
     function PlayExtra_ClearExtra() {
@@ -39300,15 +39398,25 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
     //at again sooner; a first clean look is confirmed shortly after
     var PlayHLS_AdRestoreAnonNextMs = 15000;
     var PlayHLS_AdRestoreConfirmMs = 8000;
+    function PlayHLS_AdCancelRestore() {
+        PlayHLS_AdScheduleRestore._seq = (PlayHLS_AdScheduleRestore._seq || 0) + 1;
+        PlayHLS_AdRestoreScheduled = false;
+        PlayHLS_AdRestoreChannel = null;
+        if (typeof Main_clearTimeout === 'function') Main_clearTimeout(PlayHLS_AdScheduleRestore._timerId);
+        PlayHLS_AdScheduleRestore._timerId = null;
+    }
     function PlayHLS_AdScheduleRestore(delay) {
-        if (PlayHLS_AdRestoreScheduled) return;
+        var channel = typeof Play_data !== 'undefined' && Play_data.data.length > 6 ? Play_data.data[6] : null;
+        if (PlayHLS_AdRestoreScheduled && PlayHLS_AdRestoreChannel === channel) return;
 
+        var seq = (PlayHLS_AdScheduleRestore._seq = (PlayHLS_AdScheduleRestore._seq || 0) + 1);
         PlayHLS_AdRestoreScheduled = true;
-        PlayHLS_AdRestoreChannel = typeof Play_data !== 'undefined' && Play_data.data.length > 6 ? Play_data.data[6] : null;
+        PlayHLS_AdRestoreChannel = channel;
         PlayHLS_AdLog(PlayHLS_AdMainAnon ? 'scheduled the switch back to the signed-in session' : 'scheduled a quality restore reload');
 
-        Main_setTimeout(
+        PlayHLS_AdScheduleRestore._timerId = Main_setTimeout(
             function () {
+                if (seq !== PlayHLS_AdScheduleRestore._seq) return;
                 PlayHLS_AdRestoreScheduled = false;
 
                 //The main stream left its escape session meanwhile (another channel, a reopen at
@@ -39331,7 +39439,8 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
                     PlayHLS_AdRestoreLoadId = Play_loadDataId;
                 }
             },
-            delay ? delay : PlayHLS_AdRestoreFirstMs
+            delay ? delay : PlayHLS_AdRestoreFirstMs,
+            PlayHLS_AdScheduleRestore._timerId
         );
     }
 
@@ -39640,6 +39749,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
 
     function Play_Multi_SetPanel() {
         if (PerspectiveChat.mode) PerspectiveChat_Stop();
+        PlayRaid_Close();
         Play_SetControlsVisibility('ShowInMulti');
 
         UserLiveFeed_SetMulti();
@@ -39746,6 +39856,9 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
                 Play_MultiUpdateMain();
             } else {
                 Play_UpdateMainStream(nameChanged, nameChanged);
+            }
+            if (Play_isOn && !PlayExtra_PicturePicture && !Play_MultiEnable && Play_data.data.length > 14) {
+                PlayRaid_SetChannel(Play_data.data[14]);
             }
         } else if (shutdown) {
             Play_shutdownStream();
@@ -40504,6 +40617,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
     var PlayRaid_Retries = 0;
     var PlayRaid_SubscribeRetries = 0;
     var PlayRaid_SwitchCheckId = 0;
+    var PlayRaid_SwitchFromId = null;
     var PlayRaid_TargetName = '';
 
     function PlayRaid_Enabled() {
@@ -40532,6 +40646,11 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         //A reload of the current stream (ad escape) must not drop and re-create a working subscription
         if (PlayRaid_SubscriptionId && PlayRaid_Socket && PlayRaid_Socket.readyState === 1 && PlayRaid_ChannelId === channelId + '') return;
 
+        if (PlayRaid_ChannelId !== channelId + '') {
+            PlayRaid_SwitchCheckId = 0;
+            PlayRaid_SwitchFromId = null;
+        }
+
         PlayRaid_ChannelId = channelId + '';
         PlayRaid_Active = true;
         PlayRaid_SubscribeRetries = 0;
@@ -40549,6 +40668,8 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
 
     function PlayRaid_Close() {
         PlayRaid_Active = false;
+        PlayRaid_SwitchCheckId = 0;
+        PlayRaid_SwitchFromId = null;
         Main_clearTimeout(PlayRaid_RetryId);
 
         if (PlayRaid_Socket) {
@@ -40729,6 +40850,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         Play_SavePlayData();
 
         PlayRaid_SwitchCheckId = new Date().getTime();
+        PlayRaid_SwitchFromId = PlayRaid_ChannelId;
         BaseXmlHttpGet(
             Main_helix_api + 'streams?user_login=' + event.to_broadcaster_user_login,
             PlayRaid_SwitchSuccess,
@@ -40740,7 +40862,10 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
     }
 
     function PlayRaid_SwitchSuccess(responseText, key, checkId) {
-        if (checkId !== PlayRaid_SwitchCheckId || !Play_isOn) return;
+        if (checkId !== PlayRaid_SwitchCheckId || !Play_isOn || PlayVod_isOn || PlayClip_isOn || Play_MultiEnable || PlayExtra_PicturePicture) {
+            return;
+        }
+        if (PlayRaid_SwitchFromId && Play_data.data[14] + '' !== PlayRaid_SwitchFromId) return;
 
         var response;
 
@@ -41261,15 +41386,21 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         }
     }
 
+    var PlayVod_EndErrorId;
     function PlayVod_loadDataErrorFinish() {
         if (Main_IsOn_OSInterface) {
             Play_HideBufferDialog();
 
             Play_showWarningDialog(STR_410_ERROR + (ScreenObj[Main_values.Main_Go].screen === Main_HistoryLive ? STR_PREVIEW_VOD_DELETED : ''), 2000);
 
-            Main_setTimeout(function () {
-                Play_PlayEndStart(2);
-            }, 2000);
+            var loadId = PlayVod_loadDataId;
+            PlayVod_EndErrorId = Main_setTimeout(
+                function () {
+                    if (PlayVod_isOn && PlayVod_loadDataId === loadId) Play_PlayEndStart(2);
+                },
+                2000,
+                PlayVod_EndErrorId
+            );
         } else PlayVod_loadDataSuccessFake();
     }
 
@@ -41464,6 +41595,8 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
     }
 
     function PlayVod_ClearVod() {
+        Main_clearTimeout(PlayVod_EndErrorId);
+        Play_ClearEndTimers();
         PerspectivePeaks_Clear();
         if (OSInterface_PerspectiveAvailable()) OSInterface_Perspective('Stop');
         //Main_Log('PlayVod_ClearVod');
@@ -45183,6 +45316,9 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
                 item.mine = {choice: sent.choice, points: (item.mine ? item.mine.points : 0) + sent.points};
                 if (sent.points && PlayVotes_Balance) PlayVotes_Balance = Math.max(0, PlayVotes_Balance - sent.points);
                 PlayVotesCast_Say(sent.type === 'poll' ? STR_VOTES_VOTE_SENT : STR_VOTES_BET_SENT);
+            } else if (PlayVotesCast_Message === STR_VOTES_SENDING) {
+                //The poll or prediction closed or rolled over while the send was in flight: drop the sticky Sending label
+                PlayVotesCast_Say('');
             }
         }
 
@@ -53744,13 +53880,16 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
                     }
                 },
                 blocked_concatenate: function () {
-                    var type = this.isGame ? 'game' : 'channel';
-                    this.data =
-                        AddUser_UserIsSet() &&
-                        Main_values_History_data[AddUser_UsernameArray[0].id].blocked &&
-                        Main_values_History_data[AddUser_UsernameArray[0].id].blocked[type]
-                            ? Object.values(Main_values_History_data[AddUser_UsernameArray[0].id].blocked[type])
-                            : [];
+                    var type = this.isGame ? 'game' : 'channel',
+                        blockedMap =
+                            AddUser_UserIsSet() &&
+                            Main_values_History_data[AddUser_UsernameArray[0].id].blocked &&
+                            Main_values_History_data[AddUser_UsernameArray[0].id].blocked[type];
+                    this.data = blockedMap
+                        ? Object.keys(blockedMap).map(function (k) {
+                              return blockedMap[k];
+                          })
+                        : [];
 
                     this.blockedSort();
                     this.dataEnded = true;
@@ -55230,7 +55369,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         },
         global_font_offset: {
             //Migrated to dialog
-            values: [-3, -2, -1, 0, 1, 2, 3],
+            values: [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6],
             defaultValue: 4
         },
         buffer_live: {
@@ -55698,6 +55837,16 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         hide_player_clock: {
             //Migrated to dialog
             values: ['no', 'yes'],
+            defaultValue: 1
+        },
+        player_header_bg: {
+            //Migrated to dialog
+            values: ['gradient', 'dark'],
+            defaultValue: 1
+        },
+        player_header_size: {
+            //Migrated to dialog
+            values: ['normal', 'large', 'extra large'],
             defaultValue: 1
         },
         hide_main_screen_title: {
@@ -56182,6 +56331,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         Settings_SetClock();
         Settings_HideMainClock();
         Settings_HidePlayerClock();
+        Settings_UpdatePlayerHeader();
         Settings_HideScreenTitle();
         Settings_SetAutoMinimizeTimeout();
         Settings_HideEtcHelp();
@@ -56538,7 +56688,12 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             AddUser_UpdateSidePanelAfterShow();
             UserLiveFeed_ResetAddCellsize();
             Sidepannel_Scroll(true);
-        } else if (position === 'hide_screen_counter') Settings_ShowCounter();
+            Settings_FocusEdgeCache = {};
+            if (Settings_DialogScrollCenter && Main_isElementShowing('dialog_settings')) {
+                Settings_ScrollConatiner('settings_scroll_container_scroll', Settings_DialogPos);
+            }
+        } else if (position === 'player_header_bg' || position === 'player_header_size') Settings_UpdatePlayerHeader();
+        else if (position === 'hide_screen_counter') Settings_ShowCounter();
         else if (position === 'round_images') Settings_UpdateRoundImages();
         else if (position === 'hide_main_clock') Settings_HideMainClock();
         else if (position === 'hide_player_clock') Settings_HidePlayerClock();
@@ -57025,6 +57180,22 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
 
     function Settings_HidePlayerClock() {
         Settings_HideElem('stream_clock', Settings_Obj_default('hide_player_clock') === 1);
+    }
+
+    function Settings_UpdatePlayerHeader() {
+        var ele = Main_getElementById('playerinfo');
+        if (!ele) return;
+
+        var dark = Settings_Obj_default('player_header_bg') === 1,
+            size = Settings_Obj_default('player_header_size');
+
+        if (dark) Main_AddClassWithEle(ele, 'playerinfo-dark');
+        else Main_RemoveClassWithEle(ele, 'playerinfo-dark');
+
+        Main_RemoveClassWithEle(ele, 'playerinfo-size-large');
+        Main_RemoveClassWithEle(ele, 'playerinfo-size-xlarge');
+        if (size === 1) Main_AddClassWithEle(ele, 'playerinfo-size-large');
+        else if (size === 2) Main_AddClassWithEle(ele, 'playerinfo-size-xlarge');
     }
 
     function Settings_HideScreenTitle() {
@@ -57516,7 +57687,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             len = Settings_CodecsValue.length;
         for (i; i < len; i++) {
             if (
-                !Settings_DisableCodecs.includes(Settings_CodecsValue[i].nameType) &&
+                Settings_DisableCodecs.indexOf(Settings_CodecsValue[i].nameType) === -1 &&
                 !Main_A_includes_B(Settings_CodecsValue[i].nameType ? Settings_CodecsValue[i].nameType.toLowerCase() : '', 'google')
             ) {
                 Play_MaxInstances = Settings_CodecsValue[i].instances > -1 ? Settings_CodecsValue[i].instances : 10;
@@ -57905,7 +58076,8 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         Settings_DialogShow(
             obj,
             STR_PLAYER_BITRATE + STR_BR + STR_BR + STR_PLAYER_BITRATE_SUMMARY + STR_BR + STR_BR + STR_PLAYER_BITRATE_SUMMARY_ETC,
-            click
+            click,
+            true
         );
     }
 
@@ -58028,7 +58200,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             }
         };
 
-        Settings_DialogShow(obj, STR_SIDE_PANEL_PLAYER, click);
+        Settings_DialogShow(obj, STR_SIDE_PANEL_PLAYER, click, true);
     }
 
     function Settings_DialogShowNotification(click) {
@@ -58084,7 +58256,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             }
         };
 
-        Settings_DialogShow(obj, STR_NOTIFICATION_OPT, click);
+        Settings_DialogShow(obj, STR_NOTIFICATION_OPT, click, true);
     }
 
     function Settings_DialogShowDpad(click) {
@@ -58113,6 +58285,8 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         Settings_value.burn_in_protection.values = [STR_NO, STR_YES];
         Settings_value.hide_main_clock.values = [STR_NO, STR_YES];
         Settings_value.hide_player_clock.values = [STR_NO, STR_YES];
+        Settings_value.player_header_bg.values = [STR_PLAYER_HEADER_BG_GRADIENT, STR_PLAYER_HEADER_BG_DARK];
+        Settings_value.player_header_size.values = STR_PLAYER_HEADER_SIZE_ARRAY;
         Settings_value.hide_main_screen_title.values = [STR_NO, STR_YES];
         Settings_value.hide_etc_help_text.values = [STR_NO, STR_YES];
         Settings_value.round_images.values = [STR_NO, STR_YES];
@@ -58154,6 +58328,18 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
                 values: Settings_value.global_font_offset.values,
                 title: STR_GLOBAL_FONT,
                 summary: STR_GLOBAL_FONT_SUMMARY
+            },
+            player_header_bg: {
+                defaultValue: Settings_value.player_header_bg.defaultValue,
+                values: Settings_value.player_header_bg.values,
+                title: STR_PLAYER_HEADER_BG,
+                summary: STR_PLAYER_HEADER_BG_SUMMARY
+            },
+            player_header_size: {
+                defaultValue: Settings_value.player_header_size.defaultValue,
+                values: Settings_value.player_header_size.values,
+                title: STR_PLAYER_HEADER_SIZE,
+                summary: STR_PLAYER_HEADER_SIZE_SUMMARY
             },
             round_images: {
                 defaultValue: Settings_value.round_images.defaultValue,
@@ -58217,7 +58403,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             }
         };
 
-        Settings_DialogShow(obj, STR_UI_SETTINGS, click);
+        Settings_DialogShow(obj, STR_UI_SETTINGS, click, true);
     }
 
     function Settings_DialogShowCustomOpt(click) {
@@ -58568,7 +58754,8 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
                 STR_SPACE_HTML +
                 STR_SPACE_HTML +
                 (GDriveConfig.backupSize ? STR_BACKUP_SIZE + STR_SPACE + '<spam class="class_bold">' + GDriveConfig.backupSize + '</spam>' : ''),
-            click
+            click,
+            true
         );
 
         Settings_DialogBackupSyncRefresh();
@@ -58833,7 +59020,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         //Use off set if there is too many options
         //Ajust the value as per setting option by trying diff Global app font size offset
         var fontOffset = Settings_Obj_default('global_font_offset') + 4,
-            offset = Object.keys(obj).length - fontOffset;
+            offset = Math.max(1, Object.keys(obj).length - fontOffset);
 
         Settings_DialogShow(obj, STR_CHAT_OPTIONS, click, offset);
     }
@@ -58907,7 +59094,12 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             }
         };
 
-        Settings_DialogShow(obj, STR_BLOCK_RES + STR_BR + STR_BR + STR_BLOCK_RES_SUMMARY + STR_BR + STR_BR + STR_BLOCK_RES_SUMMARY_EXTRA, click);
+        Settings_DialogShow(
+            obj,
+            STR_BLOCK_RES + STR_BR + STR_BR + STR_BLOCK_RES_SUMMARY + STR_BR + STR_BR + STR_BLOCK_RES_SUMMARY_EXTRA,
+            click,
+            true
+        );
     }
 
     function Settings_Dialog_isVisible() {
@@ -59150,7 +59342,8 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         Settings_DialogShow(
             obj,
             STR_BACKUP_SYNC_RESTORE + STR_BR + STR_BR + STR_BACKUP_SYNC_RESTORE_SUMMARY + STR_BR + STR_BR + STR_BACKUP_RESTORE_SUMMARY + STR_BR,
-            click
+            click,
+            true
         );
         Main_textContent('dialog_setting_close_text', '');
     }
@@ -65671,9 +65864,12 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
     }
 
     function emoteURLFromObj(obj, replaceDark) {
-        var value = Object.values(obj).pop();
+        if (!obj) return '';
+        var keys = Object.keys(obj);
+        if (!keys.length) return '';
+        var value = obj[keys[keys.length - 1]];
 
-        return replaceDark ? value.replace('light', 'dark') : value;
+        return replaceDark && typeof value === 'string' ? value.replace('light', 'dark') : value;
     }
 
     function emoteTemplate(url, srcset) {
@@ -65710,7 +65906,14 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             if (cheer) {
                 retArray.push(cheer);
             } else {
-                emote = extraEmotes[chat_number][SplittedMessage[i]];
+                emote =
+                    typeof ChatLive_EmoteHas === 'function'
+                        ? ChatLive_EmoteHas(extraEmotes[chat_number], SplittedMessage[i])
+                            ? extraEmotes[chat_number][SplittedMessage[i]]
+                            : null
+                        : Object.prototype.hasOwnProperty.call(extraEmotes[chat_number], SplittedMessage[i])
+                          ? extraEmotes[chat_number][SplittedMessage[i]]
+                          : null;
 
                 if (emote && !noUse) ChatLive_EmoteUsed(chat_number, emote.code);
 

@@ -112,9 +112,12 @@ function emoteStillFallback(still, animated) {
 }
 
 function emoteURLFromObj(obj, replaceDark) {
-    var value = Object.values(obj).pop();
+    if (!obj) return '';
+    var keys = Object.keys(obj);
+    if (!keys.length) return '';
+    var value = obj[keys[keys.length - 1]];
 
-    return replaceDark ? value.replace('light', 'dark') : value;
+    return replaceDark && typeof value === 'string' ? value.replace('light', 'dark') : value;
 }
 
 function emoteTemplate(url, srcset) {
@@ -151,7 +154,14 @@ function extraMessageTokenize(message, chat_number, bits, previewsEmote, noUse) 
         if (cheer) {
             retArray.push(cheer);
         } else {
-            emote = extraEmotes[chat_number][SplittedMessage[i]];
+            emote =
+                typeof ChatLive_EmoteHas === 'function'
+                    ? ChatLive_EmoteHas(extraEmotes[chat_number], SplittedMessage[i])
+                        ? extraEmotes[chat_number][SplittedMessage[i]]
+                        : null
+                    : Object.prototype.hasOwnProperty.call(extraEmotes[chat_number], SplittedMessage[i])
+                      ? extraEmotes[chat_number][SplittedMessage[i]]
+                      : null;
 
             if (emote && !noUse) ChatLive_EmoteUsed(chat_number, emote.code);
 

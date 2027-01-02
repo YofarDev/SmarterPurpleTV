@@ -9,12 +9,14 @@ The App is divided in two part, **Apk** and **Web** you can check it version in 
 
 The app has a building update check function, so whenever there is a update a red text will show up bellow the main pages clock, also a short warning will pop on the screen let you know if is a **Apk** or **Web** update.
 
-December 29 2026 (3.0.413)
+January 2 2027 (3.0.413)
 ==============
 
+* New: clearer player header with a darker backdrop option, larger header text sizes and a wider global font size offset (#76)
 * New: merge two live chats or show mentions from both in the More menu
 * New: jump between peaks in loaded VOD chat and see them on the timeline
 * New: pin one VOD and play it alongside another with automatic timing correction and optional shared audio matching
+* Fixed: raid following after picture in picture or multistream, quality restore on channel switches, preview stream resets, delayed stream-ended timers, duplicate accounts, gifted sub notices, timeout chat cleanup, and words like "constructor" in chat
 
 December 27 2026 (3.0.412)
 ==============

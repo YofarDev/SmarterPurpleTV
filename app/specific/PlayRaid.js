@@ -34,6 +34,7 @@ var PlayRaid_RetryId = 0;
 var PlayRaid_Retries = 0;
 var PlayRaid_SubscribeRetries = 0;
 var PlayRaid_SwitchCheckId = 0;
+var PlayRaid_SwitchFromId = null;
 var PlayRaid_TargetName = '';
 
 function PlayRaid_Enabled() {
@@ -62,6 +63,11 @@ function PlayRaid_SetChannel(channelId) {
     //A reload of the current stream (ad escape) must not drop and re-create a working subscription
     if (PlayRaid_SubscriptionId && PlayRaid_Socket && PlayRaid_Socket.readyState === 1 && PlayRaid_ChannelId === channelId + '') return;
 
+    if (PlayRaid_ChannelId !== channelId + '') {
+        PlayRaid_SwitchCheckId = 0;
+        PlayRaid_SwitchFromId = null;
+    }
+
     PlayRaid_ChannelId = channelId + '';
     PlayRaid_Active = true;
     PlayRaid_SubscribeRetries = 0;
@@ -79,6 +85,8 @@ function PlayRaid_SetChannel(channelId) {
 
 function PlayRaid_Close() {
     PlayRaid_Active = false;
+    PlayRaid_SwitchCheckId = 0;
+    PlayRaid_SwitchFromId = null;
     Main_clearTimeout(PlayRaid_RetryId);
 
     if (PlayRaid_Socket) {
@@ -259,6 +267,7 @@ function PlayRaid_HandleRaid(event) {
     Play_SavePlayData();
 
     PlayRaid_SwitchCheckId = new Date().getTime();
+    PlayRaid_SwitchFromId = PlayRaid_ChannelId;
     BaseXmlHttpGet(
         Main_helix_api + 'streams?user_login=' + event.to_broadcaster_user_login,
         PlayRaid_SwitchSuccess,
@@ -270,7 +279,17 @@ function PlayRaid_HandleRaid(event) {
 }
 
 function PlayRaid_SwitchSuccess(responseText, key, checkId) {
-    if (checkId !== PlayRaid_SwitchCheckId || !Play_isOn) return;
+    if (
+        checkId !== PlayRaid_SwitchCheckId ||
+        !Play_isOn ||
+        PlayVod_isOn ||
+        PlayClip_isOn ||
+        Play_MultiEnable ||
+        PlayExtra_PicturePicture
+    ) {
+        return;
+    }
+    if (PlayRaid_SwitchFromId && Play_data.data[14] + '' !== PlayRaid_SwitchFromId) return;
 
     var response;
 

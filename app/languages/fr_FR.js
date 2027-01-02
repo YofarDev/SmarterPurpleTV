@@ -770,6 +770,15 @@ function fr_FRLang() {
     STR_FROM_SIMPLE = 'depuis';
     STR_HIDE_MAIN_CLOCK = "Masquer l'horloge de l'écran principal";
     STR_HIDE_PLAYER_CLOCK = "Masquer l'horloge du lecteur";
+    STR_PLAYER_HEADER_BG = "Fond de l'en-tête du lecteur";
+    STR_PLAYER_HEADER_BG_SUMMARY =
+        'Affiche un fond sombre derrière le nom de la chaîne, le titre, la durée et le nombre de spectateurs dans le lecteur pour mieux lire sur une image claire.';
+    STR_PLAYER_HEADER_BG_GRADIENT = 'Dégradé';
+    STR_PLAYER_HEADER_BG_DARK = 'Sombre';
+    STR_PLAYER_HEADER_SIZE = "Taille du texte de l'en-tête du lecteur";
+    STR_PLAYER_HEADER_SIZE_SUMMARY =
+        "Agrandit le nom de la chaîne, le titre, la durée et le nombre de spectateurs dans le lecteur sans changer le reste de l'application.";
+    STR_PLAYER_HEADER_SIZE_ARRAY = ['Normale', 'Grande', 'Très grande'];
     STR_HIDE_MAIN_SCREEN_TITLE = "Masquer le titre de l'écran principal";
     STR_HIDE_MAIN_SCREEN_TITLE_SUMMARY = 'Le titre au centre : lives, clips, paramètres, etc.';
     STR_HIDE_ETC_HELP_INFO = "Masquer les aides de navigation à l'écran";

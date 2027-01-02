@@ -23,15 +23,17 @@ var version = {
     VersionBase: '3.0',
     publishVersionCode: 413, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
     ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/413/SmarterPurpleTV_3_0_413.apk',
-    WebVersion: 'December 29 2026',
+    WebVersion: 'January 2 2027',
     WebTag: 833, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
     changelog: [
         {
-            title: 'December 29 2026 (Web 833 / APK 413)',
+            title: 'January 2 2027 (Web 833 / APK 413)',
             changes: [
+                'New: clearer player header with a darker backdrop option, larger header text sizes and a wider global font size offset (#76)',
                 'New: merge two live chats or show mentions from both in the More menu',
                 'New: jump between peaks in loaded VOD chat and see them on the timeline',
-                'New: pin one VOD and play it alongside another with automatic timing correction and optional shared audio matching'
+                'New: pin one VOD and play it alongside another with automatic timing correction and optional shared audio matching',
+                'Fixed: raid following after picture in picture or multistream, quality restore on channel switches, preview stream resets, delayed stream-ended timers, duplicate accounts, gifted sub notices, timeout chat cleanup, and words like "constructor" in chat'
             ]
         },
         {

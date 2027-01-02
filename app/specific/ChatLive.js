@@ -781,7 +781,7 @@ function ChatLive_loadTwitchEmotesSuccess(responseText, chat_number, chat_id, ex
 
             emoticon.code = emoteReplace[emoticon.name] || emoticon.name;
 
-            replaceDark = emoticon.theme_mode.includes('dark');
+            replaceDark = Boolean(emoticon.theme_mode && emoticon.theme_mode.indexOf('dark') !== -1);
             srcset = ChatLive_Twitch_srcset(emoticon.images, replaceDark);
 
             url = emoteURLFromObj(emoticon.images, replaceDark);
@@ -2590,10 +2590,8 @@ function ChatLive_CheckIfSub(message, chat_number) {
         //check if who received a sub is current active user
         if (
             ChatLive_User_Set &&
-            recipient &&
-            recipientId &&
-            (Main_A_equals_B(recipient + '', AddUser_UsernameArray[0].id + '') ||
-                Main_A_equals_B(recipientId.toLowerCase() + '', AddUser_UsernameArray[0].name.toLowerCase() + ''))
+            ((recipientId && Main_A_equals_B(recipientId + '', AddUser_UsernameArray[0].id + '')) ||
+                (recipient && Main_A_equals_B(recipient.toLowerCase() + '', AddUser_UsernameArray[0].name.toLowerCase() + '')))
         ) {
             ChatLive_Warn((isAnon ? STR_ANONYMOUS : tags['display-name']) + STR_GIFT_SUB, 10000);
         }
@@ -2654,7 +2652,7 @@ function ChatLive_loadChatSuccess(message, chat_number, addToStart) {
     //Remove the next to fix current... next will be lost as is not correctly formated
     if (Main_A_includes_B(mmessage, 'PRIVMSG')) mmessage = mmessage.split('@badge-info=')[0];
 
-    if (ChatLive_HideBots && mmessage && mmessage.startsWith('!') && mmessage.indexOf(' ') === -1) {
+    if (ChatLive_HideBots && mmessage && mmessage.charAt(0) === '!' && mmessage.indexOf(' ') === -1) {
         return;
     }
 
@@ -3301,8 +3299,9 @@ function ChatLive_CleanUser(chat_number, message) {
         }
 
         try {
-            //Array.prototype maybe not supported by all browsers
-            Array.prototype.forEach.call(array, function (el) {
+            //Snapshot the live HTMLCollection before removing classId so no elements are skipped
+            var elements = Array.prototype.slice.call(array);
+            elements.forEach(function (el) {
                 if (el) {
                     if (ChatLive_ClearChatGrey) {
                         //Keep the messages on screen, only fade the whole line

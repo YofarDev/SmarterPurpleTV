@@ -426,6 +426,18 @@ function AddUser_SaveNewUser(responseText) {
     var data = parsed && parsed.data;
     if (data && data.length) {
         AddUser_Username = data[0];
+        var existingPos = -1,
+            i = 0,
+            len = AddUser_UsernameArray.length;
+        for (i; i < len; i++) {
+            if (
+                Main_A_equals_B(AddUser_UsernameArray[i].id + '', AddUser_Username.id + '') ||
+                Main_A_equals_B((AddUser_UsernameArray[i].name || '').toLowerCase(), (AddUser_Username.login || '').toLowerCase())
+            ) {
+                existingPos = i;
+                break;
+            }
+        }
         var userObj = {
             name: AddUser_Username.login,
             id: AddUser_Username.id,
@@ -438,7 +450,12 @@ function AddUser_SaveNewUser(responseText) {
             expires_when: 0,
             timeout_id: null
         };
-        AddUser_UsernameArray.push(userObj);
+        if (existingPos !== -1) {
+            Main_clearTimeout(AddUser_UsernameArray[existingPos].timeout_id);
+            AddUser_UsernameArray[existingPos] = userObj;
+        } else {
+            AddUser_UsernameArray.push(userObj);
+        }
         delete AddUser_UsernameArrayRemoved[userObj.id];
 
         if (!Main_values_History_data[userObj.id]) {
@@ -456,7 +473,7 @@ function AddUser_SaveNewUser(responseText) {
         AddUser_exit();
         Main_values.Main_Go = Main_Users;
         Main_HideLoadDialog();
-        if (AddUser_UsernameArray.length === 1) {
+        if (AddUser_UsernameArray.length === 1 || existingPos === 0) {
             AddUser_SaveNewUserRefreshTokens(0);
         }
         Main_SwitchScreen();

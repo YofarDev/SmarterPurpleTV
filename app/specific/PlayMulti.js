@@ -83,6 +83,7 @@ function Play_updateStreamInfoMultiError(pos) {
 
 function Play_Multi_SetPanel() {
     if (PerspectiveChat.mode) PerspectiveChat_Stop();
+    PlayRaid_Close();
     Play_SetControlsVisibility('ShowInMulti');
 
     UserLiveFeed_SetMulti();
@@ -189,6 +190,9 @@ function Play_Multi_UnSetPanel(shutdown) {
             Play_MultiUpdateMain();
         } else {
             Play_UpdateMainStream(nameChanged, nameChanged);
+        }
+        if (Play_isOn && !PlayExtra_PicturePicture && !Play_MultiEnable && Play_data.data.length > 14) {
+            PlayRaid_SetChannel(Play_data.data[14]);
         }
     } else if (shutdown) {
         Play_shutdownStream();

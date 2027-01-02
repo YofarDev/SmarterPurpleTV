@@ -4175,7 +4175,7 @@ public class PlayerActivity extends Activity {
             if ("status".equals(action)) return secondStatus;
             runOnUiThread(() -> {
                 if ("Start".equals(action)) {
-                    if (url.startsWith("https://") && mainDate > 0 && otherDate > 0) {
+                    if (url != null && url.startsWith("https://") && mainDate > 0 && otherDate > 0) {
                         try {
                             startSecondVod(url, playlist, mainDate, otherDate);
                         } catch (RuntimeException error) {
