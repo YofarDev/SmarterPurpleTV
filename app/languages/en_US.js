@@ -120,9 +120,9 @@ function en_USLang() {
     STR_SINCE = 'Since';
     STR_AGAME = 'A Game';
     STR_PLACEHOLDER_PASS = 'Enter your password...';
-    STR_PLACEHOLDER_SEARCH = 'Enter your search ...';
-    STR_PLACEHOLDER_OAUTH = 'Enter your authorization key ...';
-    STR_PLACEHOLDER_USER = 'Enter your username and press Enter ...';
+    STR_PLACEHOLDER_SEARCH = 'Enter your search…';
+    STR_PLACEHOLDER_OAUTH = 'Enter your authorization key…';
+    STR_PLACEHOLDER_USER = 'Enter your username and press Enter…';
     STR_PLACEHOLDER_PRESS = 'Press Enter or Select key to,';
     STR_CHANNELS = 'Channels';
     STR_CHANNEL = 'Channel';
@@ -138,7 +138,7 @@ function en_USLang() {
         'Connection failed or there is no content for this language. Change content language (hold left) or Press enter to Refresh';
     STR_NO = 'No';
     STR_FOR_THIS = 'for this';
-    STR_PLAYER_PROBLEM = 'Connection failed, unable to load video content, exiting ...';
+    STR_PLAYER_PROBLEM = 'Connection failed, unable to load video content, exiting…';
     STR_VODS = 'VODs';
     STR_HIGHLIGHTS = 'Highlights';
     STR_CLIPS = 'Clips';
@@ -160,7 +160,7 @@ function en_USLang() {
     STR_CHANGELOG_SUMMARY = 'These are the latest changes. For the full list, check out the link below:';
     STR_UPDATE = 'Click to Update';
     STR_UPDATE_CHECK = 'Check for Updates';
-    STR_UPDATE_CHECKING = 'Checking for Updates ...';
+    STR_UPDATE_CHECKING = 'Checking for updates…';
     STR_UPDATE_CHECKING_FAIL = 'Update check failed';
     STR_NO_UPDATES = 'The app is up to date';
     STR_UPDATE_CHANGELOG = 'Updates & Changelog';
@@ -316,7 +316,7 @@ function en_USLang() {
     STR_STAY_OPEN = 'Stay on the stream';
     STR_STAY_OPEN_SUMMARY = 'Remain on the stream and the app will check periodically to see if it returns live.';
     STR_STAY_CHECK = 'Check if stream is live in:';
-    STR_STAY_CHECKING = 'Checking if stream is live ...';
+    STR_STAY_CHECKING = 'Checking if stream is live…';
     STR_STAY_CHECK_LAST = 'Last result:';
     STR_STAY_IS_OFFLINE = 'The stream was offline';
     STR_NO_BROADCAST = 'No VOD';
@@ -335,7 +335,7 @@ function en_USLang() {
     STR_SETTINGS_BUFFER_CLIP = 'Clips start buffer';
     STR_SETTINGS_LANG = 'Language';
     STR_LOADING_CHAT = 'Chat: Connecting to';
-    STR_LOADING_FAIL = 'Connecting timeout, Failed to log ...';
+    STR_LOADING_FAIL = 'Connection timed out, failed to log in…';
     STR_CHAT_CONNECTED = 'Chat: Connected';
     STR_CHAT_SEND_DELAY = 'Message sent. Due to chat delay settings, it will appear in the chat shortly.';
     STR_CHAT_DELAY = 'Chat: delay';
@@ -426,8 +426,8 @@ function en_USLang() {
     STR_THUMB_RESOLUTION = 'Thumbnail quality';
     STR_THUMB_RESOLUTION_SUMMARY =
         "Default thumbnail resolution for lives, videos and games (can't be applied for clips). A lower value will help the app load faster, but the thumbnail may look blurry.";
-    STR_PAYPAL_SUMMARY = 'Paypal donations, use the link or QR code:';
-    STR_BITCOIN_SUMMARY = 'Bitcoin donations, use the wallet address or read the QR Code:';
+    STR_PAYPAL_SUMMARY = 'PayPal donations, use the link or QR code:';
+    STR_BITCOIN_SUMMARY = 'Bitcoin donations, use the wallet address or scan the QR code:';
     STR_PLAYER_PROBLEM_2 = 'Connection failed, unable to load stream info';
     STR_PLAYER_RESYNC = 'Player restart';
     STR_PLAYER_MULTI_ALL = 'All';
@@ -509,7 +509,7 @@ function en_USLang() {
         'This is useful to prevent the app showing a long list of notifications when the app is not used for some time, for example when you turn off the device, or for when the screen is off (the app will not show notification in case the device is on but the screen is off).';
     STR_GLOBAL_FONT = 'Global app font size offset';
     STR_GLOBAL_FONT_SUMMARY =
-        'This will change the size of all text and most icons in the app (minus chat font size, because it has its own control), too small value may not be visible too big value will overflow the text box holder, that is way this value is limited, changing this will refresh all screens.';
+        'This will change the size of all text and most icons in the app (minus chat font size, because it has its own control), too small value may not be visible too big value will overflow the text box holder, that is why this value is limited, changing this will refresh all screens.';
     STR_MAIN_MENU = 'Main Menu';
     STR_USER_MENU = 'User Menu';
     STR_CH_IS_OFFLINE = 'Is offline';
@@ -520,7 +520,7 @@ function en_USLang() {
         'There is a position counter that informs the current position, and the total loaded content on screens that have playable content. As you scroll, more content will load, and the total gets updated.';
     STR_SWITCH_POS = 'Switch: Starting Position offset';
     STR_SWITCH_POS_SUMMARY =
-        'Instead of starting at the first possible video, start a a lower position on the list, so there is no need to go lower down to find an older video.';
+        'Instead of starting at the first possible video, start at a lower position on the list, so there is no need to go lower down to find an older video.';
     STR_USER_OPTION = 'Choose an option for user';
     STR_MAIN_USER = 'Main user';
     STR_USER_TOP_LABEL = 'Click on a user to see options';
@@ -609,7 +609,7 @@ function en_USLang() {
     STR_OPEN_CHANNEL = 'Open the channel';
     STR_THUMB_OPTIONS_KEY = 'Press enter above an action (to open or apply it), return to exit without applying';
     STR_DELETE_FROM_HISTORY = 'Delete this from history';
-    STR_CHECK_FOLLOW = 'Checking follow status ...';
+    STR_CHECK_FOLLOW = 'Checking follow status…';
     STR_REFRESH_DELETE = 'Refresh the screen after deleting to see the change.';
     STR_THUMB_OPTIONS_TOP = 'Hold OK for thumbnail options';
     STR_REPLACE_MULTI = 'Choose with to replace by the above?';
@@ -961,7 +961,7 @@ function en_USLang() {
         'Makes the channel name, stream title, duration and viewer count larger in the player without changing the rest of the app.';
     STR_PLAYER_HEADER_SIZE_ARRAY = ['Normal', 'Large', 'Extra large'];
     STR_HIDE_MAIN_SCREEN_TITLE = 'Hide main screen title';
-    STR_HIDE_MAIN_SCREEN_TITLE_SUMMARY = 'The center title, lives, clips, settings etc ...';
+    STR_HIDE_MAIN_SCREEN_TITLE_SUMMARY = 'The center title, lives, clips, settings, etc.';
     STR_HIDE_ETC_HELP_INFO = 'Hide on-screen navigation tips';
     STR_HIDE_ETC_HELP_INFO_SUMMARY = "Navigation tips, such as 'Hold a key for an action' and related.";
     STR_INACTIVE_SETTINGS = 'Automatically minimize the app when inactive for';

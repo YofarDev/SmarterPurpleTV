@@ -55,10 +55,10 @@ function fr_FRLang() {
     STR_WAITING = "Temps d'attente";
     STR_SINCE = 'Depuis';
     STR_AGAME = 'Un jeu';
-    STR_PLACEHOLDER_PASS = 'Entrez votre mot de passe...';
-    STR_PLACEHOLDER_SEARCH = 'Entrez votre recherche...';
-    STR_PLACEHOLDER_OAUTH = "Entrez votre clé d'autorisation...";
-    STR_PLACEHOLDER_USER = "Entrez votre nom d'utilisateur puis appuyez sur OK...";
+    STR_PLACEHOLDER_PASS = 'Entrez votre mot de passe…';
+    STR_PLACEHOLDER_SEARCH = 'Entrez votre recherche…';
+    STR_PLACEHOLDER_OAUTH = "Entrez votre clé d'autorisation…";
+    STR_PLACEHOLDER_USER = "Entrez votre nom d'utilisateur puis appuyez sur OK…";
     STR_PLACEHOLDER_PRESS = 'Appuyez sur OK ou Sélectionner pour';
     STR_CHANNELS = 'Chaînes';
     STR_CHANNEL = 'Chaîne';
@@ -1004,7 +1004,7 @@ function fr_FRLang() {
         playerHelpAction: '{up}{down} Naviguer    {ok} Appliquer    {back} Retour',
         loadingQualities: 'Chargement des qualités…',
         switchTo: 'OK pour passer à ',
-        liveFor: 'En direct depuis ',
+        liveFor: 'En live ',
         separator: ' · ',
         watching: 'Visionnage ',
         paused: 'En pause',
@@ -1033,12 +1033,12 @@ function fr_FRLang() {
         error: 'Impossible de charger les chaînes. Vérifiez votre connexion et réessayez.',
         //Compact live-card units: Main_formatLiveDuration/Main_formatCompactViewers build the
         //card metadata line from these, no Intl; decimalSeparator is the decimal point only
-        compactK: ' k',
-        compactM: ' M',
+        compactK: ' k',
+        compactM: ' M',
         decimalSeparator: ',',
-        durationUnderMinute: '<1 min',
-        durationMinute: ' min',
-        durationHour: ' h'
+        durationUnderMinute: '<1 min',
+        durationMinute: 'm',
+        durationHour: 'h'
     };
     STR_LIVE = 'Live';
     STR_CLIPS = 'Clips';

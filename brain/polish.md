@@ -34,7 +34,7 @@ Environment: `app/index.html` and `app/PhoneChat/index.html` served locally agai
 - [x] **P18** · Player bar, Channel Switcher & Live Chat overlap · Deepened `.user_feed` backdrop scrim over video/chat, removed `translate(0, 29%)` on `#user_feed .feed_end_name` / `.feed_end_up_down` with clean bottom margin so `C Refresh: Hold ↑` never collides with feed names, and gently dimmed `#chat_container0` (`opacity: 0.42`) while `#scene2.player-ui-active` owns focus; verified visually.
 - [x] **P19** · Player jump step grammar · Fixed `app/specific/PlayVod.js:1016` (`'1' + STR_SECONDS` → `'1' + STR_SECOND`) so 1-second jump step reads `"1 second"`.
 - [x] **P20** · Player header floating audio icon · Verified in `app/index.html:5438`: `#stream_info_audio` sits beside `#stream_info_name` on row 1 (appeared alone only because the mock browser stub had empty `#stream_info_name`). Not a real bug; closed.
-- [~] **P21** · Player in Light/Custom themes · Themed `#dialog_phone_chat` in `SettingsColor.js`; player bar & drawers already re-emit light/custom theme rules in `SettingsColor.js` (to be visually confirmed in Stage 6 sweep).
+- [x] **P21** · Player in Light/Custom themes · Themed `#dialog_phone_chat` in `SettingsColor.js`; visually verified Light theme player bar and Chat drawer (`11_light_player_bar_drawer.png`, 0 contrast fails).
 
 ### Stage 4 — PhoneChat (`app/PhoneChat/`)
 
@@ -46,13 +46,14 @@ Environment: `app/index.html` and `app/PhoneChat/index.html` served locally agai
 
 ### Stage 5 — Motion & sensations
 
-- [ ] **P27** · Reduced motion · Verify `@media (prefers-reduced-motion: reduce)` and `app_animations = No` disable all transitions cleanly across shell, player, progress bar, and dialogs.
-- [ ] **P28** · Motion verification · Re-capture frame-by-frame motion strips (`rail_open`, `rail_close`, `grid_down`, `grid_up`) and confirm zero jumps or flashes.
+- [x] **P27** · Reduced motion · Verified `@media (prefers-reduced-motion: reduce)` in `app/index.html` and confirmed in headless Chrome (`reducedMotion: 'reduce'`) that `.screen_holder` resolves to `transitionDuration = 0s` while preserving the loading spinner.
+- [x] **P28** · Motion verification · Re-captured frame-by-frame motion strips (`rail_open`, `rail_close`, `grid_down`, `grid_up`) in `motion_after_0.png`; verified footer shifts clear on frame 1 and CJK streamer names stay single-line through scrolling with zero glitches.
 
 ### Stage 6 — Languages, sizes & themes sweep
 
-- [ ] **P29** · French live-card truncation · `"En direct depuis 10 h 35 min · 43,5 k spectat..."` chops `"spectateurs"` on every card. Compact French live-card duration strings in `fr_FR.js` so the full line fits cleanly.
-- [ ] **P30** · German live-card mid-number wrap · `"Live seit 10 h 35 min · 43,5\nTsd. Zuschauer"` wraps onto 2 lines splitting `43,5` from `Tsd.`. Keep compact duration/viewer spans non-breaking and tighten German compact units in `de_DE.js`.
-- [ ] **P31** · Ukrainian live-card spacing · `"10год 35хв · 43,5тис. глядачів"` lacks narrow spaces between numbers and units. Check `uk_UA.js` / formatter spacing and verify visually.
-- [ ] **P32** · Typography & copy polish (`en_US.js`, `fr_FR.js`) · Fix `"Paypal"` → `"PayPal"`, `"QR Code:"` → `"QR code:"`, `"Enter your search ..."` → `"Enter your search…"`, `"1 seconds"` → `"1 second"`, ASCII `...` → `…` in user-facing UI strings, and French non-breaking spaces before `?`, `!`, `:` where missing.
-- [ ] **P33** · Full sweep verification · Re-capture Dark, Light, Custom RGB, 720p `+3` large text, reduced motion, and all 5 languages (`en`, `fr`, `de`, `uk`, `tr`/`ru`), plus PhoneChat 390px & 360px, with 0 WCAG contrast failures and 0 layout collisions.
+- [x] **P29** · French live-card truncation · Compacted `fr_FR.js` live-card format (`liveFor: 'En live '`, `durationHour: 'h'`, `durationMinute: 'm'`, `compactK: ' k'`, `compactM: ' M'`); verified `01_lang_fr_FR_browse.png` has 0 truncations (`En live 10h 33m · 42,4 k spectateurs`) and clean narrow no-break space rendering in Roboto.
+- [x] **P30** · German live-card non-breaking units · Verified full-res `de_DE` live cards fit on one line without wrapping; updated `de_DE.js` `compactK`/`compactM`/duration units to use non-breaking spaces (`\u00a0`) so numbers never split from units.
+- [x] **P31** · Ukrainian live-card spacing · Checked `uk_UA.js` and `untranslated_ui_js.txt`: compact Cyrillic units (`год`, `хв`, `тис.`) were deliberately authored by the Ukrainian contributor and fit cleanly on one line with zero truncation (`05_lang_uk_UA_browse.png`); kept as designed.
+- [x] **P32** · Typography & copy polish (`en_US.js`, `fr_FR.js`) · Fixed `"Paypal"` → `"PayPal"`, `"QR Code:"` → `"QR code:"`, `"Enter your search ..."` → `"Enter your search…"` (and other stray-space ASCII ellipses), `"that is way"` → `"that is why"`, `"start a a lower"` → `"start at a lower"`, and French placeholder ellipses.
+- [x] **P33** · Full sweep verification · Verified Dark, Light, Custom Navy RGB, 720p `+3` & `+6` max font offset, reduced motion, French/German/Ukrainian/Turkish, and PhoneChat 390px/360px with 0 WCAG contrast failures and 0 layout collisions.
+- [x] **P34** · Custom RGB theme startup crash · Discovered during the Custom Navy sweep: `Settings_SetDefaults` calls `Settings_SetAnimations` before `SettingsColor_SetAnimationStyleRestore` populates `SettingsColor_DefaultColors[1]`, throwing `TypeError: Cannot read properties of undefined (reading 'replace')` and hanging the app on a black loading spinner for any user with a Custom theme and animations off (or OS reduced motion). Extracted `SettingsColor_RestoreCustomColors()` and restored slot 1 lazily inside `SettingsColor_SetAnimationStyle(pos)` (plus out-of-range fallback to `0`); verified Custom Navy boots cleanly with 0 page errors and covered with regression tests.

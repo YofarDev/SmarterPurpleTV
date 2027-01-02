@@ -43,6 +43,7 @@ var TESTS = [
     'player-ui',
     'player-votes',
     'player-votes-cast',
+    'polish-regressions',
     'prewarm',
     'raid',
     'recommended-live',

@@ -397,18 +397,10 @@ function SettingsColor_ColorExtrackRGB(DefaultColorsPos) {
     return rgba;
 }
 
-function SettingsColor_SetAnimationStyleRestore() {
-    SettingsColor_DefaultColorsPos = Main_getItemInt('SettingsColor_ColorsObj' + SettingsColor_ColorsObjStyles, 0);
-
-    //Workaround to fix color as default changed to black that was pos 2 now 0
-    if (!Main_getItemInt('SettingsColor_DefaultColorsPos_check', 0) && SettingsColor_DefaultColorsPos === 2) {
-        SettingsColor_DefaultColorsPos = 0;
-        Main_setItem('SettingsColor_ColorsObj' + SettingsColor_ColorsObjStyles, SettingsColor_DefaultColorsPos);
-        Main_setItem('SettingsColor_DefaultColorsPos_check', 1);
+function SettingsColor_RestoreCustomColors() {
+    if (!SettingsColor_InitialColors.length) {
+        SettingsColor_InitialColors = SettingsColor_ColorExtrackRGB(SettingsColor_DefaultColors[0]);
     }
-
-    SettingsColor_InitialColors = SettingsColor_ColorExtrackRGB(SettingsColor_DefaultColors[0]);
-    //Restore custom color
     var rgba = [],
         i = SettingsColor_ColorsObjR,
         len = SettingsColor_ColorsObjB + 1;
@@ -422,7 +414,19 @@ function SettingsColor_SetAnimationStyleRestore() {
     for (i; i < len; i++) {
         SettingsColor_DefaultColors[1][i] = 'rgba(' + rgba[0][i] + ', ' + rgba[1][i] + ', ' + rgba[2][i] + ', 1)';
     }
+}
 
+function SettingsColor_SetAnimationStyleRestore() {
+    SettingsColor_DefaultColorsPos = Main_getItemInt('SettingsColor_ColorsObj' + SettingsColor_ColorsObjStyles, 0);
+
+    //Workaround to fix color as default changed to black that was pos 2 now 0
+    if (!Main_getItemInt('SettingsColor_DefaultColorsPos_check', 0) && SettingsColor_DefaultColorsPos === 2) {
+        SettingsColor_DefaultColorsPos = 0;
+        Main_setItem('SettingsColor_ColorsObj' + SettingsColor_ColorsObjStyles, SettingsColor_DefaultColorsPos);
+        Main_setItem('SettingsColor_DefaultColorsPos_check', 1);
+    }
+
+    SettingsColor_RestoreCustomColors();
     SettingsColor_SetAnimationStyle(SettingsColor_DefaultColorsPos);
 }
 
@@ -451,6 +455,15 @@ function SettingsColor_IsLight(rgba) {
 }
 
 function SettingsColor_SetAnimationStyle(pos) {
+    //Settings_SetDefaults can call Settings_SetAnimations before SettingsColor_SetAnimationStyleRestore
+    //populates the Custom slot (pos === 1); restore custom colors lazily and guard invalid indices.
+    if (pos === 1 && (!SettingsColor_DefaultColors[1] || SettingsColor_DefaultColors[1].length < SettingsColor_DefaultColors_Len)) {
+        SettingsColor_RestoreCustomColors();
+    }
+    if (!SettingsColor_DefaultColors[pos] || SettingsColor_DefaultColors[pos].length < SettingsColor_DefaultColors_Len) {
+        pos = 0;
+    }
+
     var animate = Settings_Obj_default('app_animations'),
         background = SettingsColor_DefaultColors[pos][0],
         TextColor = SettingsColor_DefaultColors[pos][1],

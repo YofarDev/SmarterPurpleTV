@@ -76,12 +76,12 @@ function de_DELang() {
         error: 'Kanäle konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.',
         //Compact live-card units: Main_formatLiveDuration/Main_formatCompactViewers build the
         //card metadata line from these, no Intl; decimalSeparator is the decimal point only
-        compactK: ' Tsd.',
-        compactM: ' Mio.',
+        compactK: '\u00a0Tsd.',
+        compactM: '\u00a0Mio.',
         decimalSeparator: ',',
-        durationUnderMinute: '<1 min',
-        durationMinute: ' min',
-        durationHour: ' h'
+        durationUnderMinute: '<1\u00a0min',
+        durationMinute: '\u00a0min',
+        durationHour: '\u00a0h'
     };
     // This is a false/true var change if day comes first in your language eg (27/12/2010) day 27 month 12 year 2010
     //Then copy this and set it to true, if doesn't don't copy it
