@@ -1212,6 +1212,12 @@ function fr_FRLang() {
         'Appuyez sur OK pour regarder ; maintenez OK pour ouvrir les options de la carte. Le mode classique ouvre aussi les options en maintenant Gauche. Le mode direct se déplace à chaque appui.';
     STR_REMOTE_CONTROLS_LEGACY = 'Classique';
     STR_REMOTE_CONTROLS_DIRECT = 'Direct (immédiat)';
+    STR_HOME_BACK_ACTION = "Bouton Retour sur l'écran d'accueil";
+    STR_HOME_BACK_ACTION_SUMMARY =
+        "Choisissez l'action du bouton Retour sur les écrans principaux. Les écrans imbriqués, la recherche, la lecture et l'appui long sur Retour pour quitter restent inchangés.";
+    STR_HOME_BACK_ACTION_SIDEBAR = 'Ouvrir la barre latérale';
+    STR_HOME_BACK_ACTION_DIALOG = 'Afficher la fenêtre de sortie';
+    STR_HOME_BACK_ACTION_EXIT = 'Quitter immédiatement';
     STR_LIBRARY_WELCOME_TITLE = 'Reprenez là où vous en étiez';
     STR_LIBRARY_WELCOME_COPY = 'Ajoutez un compte pour garder votre historique, ou parcourez les lives sans compte.';
     STR_SIGN_IN_TO_FOLLOW = 'Se connecter pour suivre';

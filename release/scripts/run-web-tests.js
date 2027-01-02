@@ -31,6 +31,7 @@ var TESTS = [
     'following',
     'grid-window',
     'hold-options',
+    'home-back-action',
     'home-ui',
     'js-guards',
     'navigation',

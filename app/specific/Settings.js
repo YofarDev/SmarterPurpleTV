@@ -281,6 +281,11 @@ var Settings_value = {
         values: ['legacy', 'direct'],
         defaultValue: 1
     },
+    home_back_action: {
+        // Top-level home screen Back action. Missing value keeps Open sidebar semantics.
+        values: ['sidebar', 'dialog', 'exit'],
+        defaultValue: 1
+    },
     vod_dialog: {
         values: ['last', 'ask', 'start'],
         defaultValue: 1
@@ -1092,6 +1097,13 @@ function Settings_SetSettings() {
         [STR_REMOTE_CONTROLS_LEGACY, STR_REMOTE_CONTROLS_DIRECT],
         STR_REMOTE_CONTROLS,
         STR_REMOTE_CONTROLS_SUMMARY
+    );
+
+    div += Settings_Content(
+        'home_back_action',
+        [STR_HOME_BACK_ACTION_SIDEBAR, STR_HOME_BACK_ACTION_DIALOG, STR_HOME_BACK_ACTION_EXIT],
+        STR_HOME_BACK_ACTION,
+        STR_HOME_BACK_ACTION_SUMMARY
     );
 
     div += Settings_Content('enable_mature', dis_ena, STR_ENABLE_MATURE, STR_ENABLE_MATURE_SUMMARY);

@@ -24,8 +24,14 @@ var version = {
     publishVersionCode: 413, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
     ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/413/SmarterPurpleTV_3_0_413.apk',
     WebVersion: 'January 2 2027',
-    WebTag: 833, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+    WebTag: 834, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
     changelog: [
+        {
+            title: 'January 2 2027 (Web 834 / APK 413)',
+            changes: [
+                'New: Back button on home screen setting under Settings, General (Open sidebar, Show exit dialog, or Exit immediately; #77)'
+            ]
+        },
         {
             title: 'January 2 2027 (Web 833 / APK 413)',
             changes: [

@@ -980,6 +980,11 @@
         STR_REMOTE_CONTROLS_SUMMARY,
         STR_REMOTE_CONTROLS_LEGACY,
         STR_REMOTE_CONTROLS_DIRECT,
+        STR_HOME_BACK_ACTION,
+        STR_HOME_BACK_ACTION_SUMMARY,
+        STR_HOME_BACK_ACTION_SIDEBAR,
+        STR_HOME_BACK_ACTION_DIALOG,
+        STR_HOME_BACK_ACTION_EXIT,
         STR_HIDE_LIVE_SEEK_BAR,
         STR_HIDE_LIVE_SEEK_BAR_SUMMARY,
         STR_LIBRARY_WELCOME_TITLE,
@@ -3962,6 +3967,12 @@
             'Tap OK to watch; hold OK to open the card options. Legacy also opens options by holding Left. Direct moves on each press.';
         STR_REMOTE_CONTROLS_LEGACY = 'Legacy';
         STR_REMOTE_CONTROLS_DIRECT = 'Direct (immediate)';
+        STR_HOME_BACK_ACTION = 'Back button on home screen';
+        STR_HOME_BACK_ACTION_SUMMARY =
+            'Choose what pressing Back does on top-level screens. Nested screens, search, playback and holding Back to exit are unchanged.';
+        STR_HOME_BACK_ACTION_SIDEBAR = 'Open sidebar';
+        STR_HOME_BACK_ACTION_DIALOG = 'Show exit dialog';
+        STR_HOME_BACK_ACTION_EXIT = 'Exit immediately';
 
         STR_BACKUP_ENABLE = 'Backup enable';
         STR_BACKUP_ENABLE_SUMMARY = 'If set to YES the app will keep a backup of all user info ' + STR_BACKUP_USER_INFO;
@@ -5888,6 +5899,12 @@
             'Appuyez sur OK pour regarder ; maintenez OK pour ouvrir les options de la carte. Le mode classique ouvre aussi les options en maintenant Gauche. Le mode direct se déplace à chaque appui.';
         STR_REMOTE_CONTROLS_LEGACY = 'Classique';
         STR_REMOTE_CONTROLS_DIRECT = 'Direct (immédiat)';
+        STR_HOME_BACK_ACTION = "Bouton Retour sur l'écran d'accueil";
+        STR_HOME_BACK_ACTION_SUMMARY =
+            "Choisissez l'action du bouton Retour sur les écrans principaux. Les écrans imbriqués, la recherche, la lecture et l'appui long sur Retour pour quitter restent inchangés.";
+        STR_HOME_BACK_ACTION_SIDEBAR = 'Ouvrir la barre latérale';
+        STR_HOME_BACK_ACTION_DIALOG = 'Afficher la fenêtre de sortie';
+        STR_HOME_BACK_ACTION_EXIT = 'Quitter immédiatement';
         STR_LIBRARY_WELCOME_TITLE = 'Reprenez là où vous en étiez';
         STR_LIBRARY_WELCOME_COPY = 'Ajoutez un compte pour garder votre historique, ou parcourez les lives sans compte.';
         STR_SIGN_IN_TO_FOLLOW = 'Se connecter pour suivre';
@@ -10459,8 +10476,14 @@
         publishVersionCode: 413, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
         ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/413/SmarterPurpleTV_3_0_413.apk',
         WebVersion: 'January 2 2027',
-        WebTag: 833, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+        WebTag: 834, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
         changelog: [
+            {
+                title: 'January 2 2027 (Web 834 / APK 413)',
+                changes: [
+                    'New: Back button on home screen setting under Settings, General (Open sidebar, Show exit dialog, or Exit immediately; #77)'
+                ]
+            },
             {
                 title: 'January 2 2027 (Web 833 / APK 413)',
                 changes: [
@@ -48410,6 +48433,27 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         Sidepannel_Start(ScreenObj[key].key_fun, forceFeed);
     }
 
+    function Screens_HomeBackAction(key) {
+        var action = Settings_Obj_default('home_back_action');
+        if (action === 2) {
+            Screens_ClearAnimation(key);
+            if (Main_IsOn_OSInterface) {
+                OSInterface_mclose(true);
+            } else {
+                Main_removeEventListener('keydown', ScreenObj[key].key_fun);
+                Main_showExitDialog();
+            }
+            return;
+        }
+        if (action === 1) {
+            Screens_ClearAnimation(key);
+            Main_removeEventListener('keydown', ScreenObj[key].key_fun);
+            Main_showExitDialog();
+            return;
+        }
+        Screens_OpenSidePanel(false, key);
+    }
+
     function Screens_RemoveAllFocus(key) {
         if (Screens_ObjNotNull(key) && ScreenObj[key].FirstRunEnd) {
             Main_removeFocus(ScreenObj[key].posY + '_' + ScreenObj[key].posX, ScreenObj[key].ids);
@@ -51065,7 +51109,11 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
                 } else if ((this.screen === Main_ChannelClip || this.screen === Main_ChannelVod) && !goSidepanel) {
                     Screens_BasicExit(Main_ChannelContent, this.screen);
                     Main_SwitchScreen();
-                } else Screens_OpenSidePanel(false, this.screen);
+                } else if (!goSidepanel) {
+                    Screens_HomeBackAction(this.screen);
+                } else {
+                    Screens_OpenSidePanel(false, this.screen);
+                }
             },
             concatenate: function (responseObj) {
                 //Allow a method to overwrite part of the answer
@@ -55270,6 +55318,11 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             values: ['legacy', 'direct'],
             defaultValue: 1
         },
+        home_back_action: {
+            // Top-level home screen Back action. Missing value keeps Open sidebar semantics.
+            values: ['sidebar', 'dialog', 'exit'],
+            defaultValue: 1
+        },
         vod_dialog: {
             values: ['last', 'ask', 'start'],
             defaultValue: 1
@@ -56081,6 +56134,13 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             [STR_REMOTE_CONTROLS_LEGACY, STR_REMOTE_CONTROLS_DIRECT],
             STR_REMOTE_CONTROLS,
             STR_REMOTE_CONTROLS_SUMMARY
+        );
+
+        div += Settings_Content(
+            'home_back_action',
+            [STR_HOME_BACK_ACTION_SIDEBAR, STR_HOME_BACK_ACTION_DIALOG, STR_HOME_BACK_ACTION_EXIT],
+            STR_HOME_BACK_ACTION,
+            STR_HOME_BACK_ACTION_SUMMARY
         );
 
         div += Settings_Content('enable_mature', dis_ena, STR_ENABLE_MATURE, STR_ENABLE_MATURE_SUMMARY);

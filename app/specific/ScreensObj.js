@@ -208,7 +208,11 @@ function ScreensObj_StartAllVars() {
             } else if ((this.screen === Main_ChannelClip || this.screen === Main_ChannelVod) && !goSidepanel) {
                 Screens_BasicExit(Main_ChannelContent, this.screen);
                 Main_SwitchScreen();
-            } else Screens_OpenSidePanel(false, this.screen);
+            } else if (!goSidepanel) {
+                Screens_HomeBackAction(this.screen);
+            } else {
+                Screens_OpenSidePanel(false, this.screen);
+            }
         },
         concatenate: function (responseObj) {
             //Allow a method to overwrite part of the answer

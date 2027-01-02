@@ -12,6 +12,11 @@ The app has a building update check function, so whenever there is a update a re
 January 2 2027 (3.0.413)
 ==============
 
+* New: Back button on home screen setting under Settings, General (Open sidebar, Show exit dialog, or Exit immediately; #77)
+
+January 2 2027 (3.0.413)
+==============
+
 * New: clearer player header with a darker backdrop option, larger header text sizes and a wider global font size offset (#76)
 * New: merge two live chats or show mentions from both in the More menu
 * New: jump between peaks in loaded VOD chat and see them on the timeline

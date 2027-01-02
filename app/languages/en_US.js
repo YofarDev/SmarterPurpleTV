@@ -1187,6 +1187,12 @@ function en_USLang() {
         'Tap OK to watch; hold OK to open the card options. Legacy also opens options by holding Left. Direct moves on each press.';
     STR_REMOTE_CONTROLS_LEGACY = 'Legacy';
     STR_REMOTE_CONTROLS_DIRECT = 'Direct (immediate)';
+    STR_HOME_BACK_ACTION = 'Back button on home screen';
+    STR_HOME_BACK_ACTION_SUMMARY =
+        'Choose what pressing Back does on top-level screens. Nested screens, search, playback and holding Back to exit are unchanged.';
+    STR_HOME_BACK_ACTION_SIDEBAR = 'Open sidebar';
+    STR_HOME_BACK_ACTION_DIALOG = 'Show exit dialog';
+    STR_HOME_BACK_ACTION_EXIT = 'Exit immediately';
 
     STR_BACKUP_ENABLE = 'Backup enable';
     STR_BACKUP_ENABLE_SUMMARY = 'If set to YES the app will keep a backup of all user info ' + STR_BACKUP_USER_INFO;

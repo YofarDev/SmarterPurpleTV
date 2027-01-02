@@ -2328,6 +2328,27 @@ function Screens_OpenSidePanel(forceFeed, key) {
     Sidepannel_Start(ScreenObj[key].key_fun, forceFeed);
 }
 
+function Screens_HomeBackAction(key) {
+    var action = Settings_Obj_default('home_back_action');
+    if (action === 2) {
+        Screens_ClearAnimation(key);
+        if (Main_IsOn_OSInterface) {
+            OSInterface_mclose(true);
+        } else {
+            Main_removeEventListener('keydown', ScreenObj[key].key_fun);
+            Main_showExitDialog();
+        }
+        return;
+    }
+    if (action === 1) {
+        Screens_ClearAnimation(key);
+        Main_removeEventListener('keydown', ScreenObj[key].key_fun);
+        Main_showExitDialog();
+        return;
+    }
+    Screens_OpenSidePanel(false, key);
+}
+
 function Screens_RemoveAllFocus(key) {
     if (Screens_ObjNotNull(key) && ScreenObj[key].FirstRunEnd) {
         Main_removeFocus(ScreenObj[key].posY + '_' + ScreenObj[key].posX, ScreenObj[key].ids);
