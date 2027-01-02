@@ -1154,15 +1154,25 @@ var PlayHLS_AdRestoreNextMs = 45000;
 //at again sooner; a first clean look is confirmed shortly after
 var PlayHLS_AdRestoreAnonNextMs = 15000;
 var PlayHLS_AdRestoreConfirmMs = 8000;
+function PlayHLS_AdCancelRestore() {
+    PlayHLS_AdScheduleRestore._seq = (PlayHLS_AdScheduleRestore._seq || 0) + 1;
+    PlayHLS_AdRestoreScheduled = false;
+    PlayHLS_AdRestoreChannel = null;
+    if (typeof Main_clearTimeout === 'function') Main_clearTimeout(PlayHLS_AdScheduleRestore._timerId);
+    PlayHLS_AdScheduleRestore._timerId = null;
+}
 function PlayHLS_AdScheduleRestore(delay) {
-    if (PlayHLS_AdRestoreScheduled) return;
+    var channel = typeof Play_data !== 'undefined' && Play_data.data.length > 6 ? Play_data.data[6] : null;
+    if (PlayHLS_AdRestoreScheduled && PlayHLS_AdRestoreChannel === channel) return;
 
+    var seq = (PlayHLS_AdScheduleRestore._seq = (PlayHLS_AdScheduleRestore._seq || 0) + 1);
     PlayHLS_AdRestoreScheduled = true;
-    PlayHLS_AdRestoreChannel = typeof Play_data !== 'undefined' && Play_data.data.length > 6 ? Play_data.data[6] : null;
+    PlayHLS_AdRestoreChannel = channel;
     PlayHLS_AdLog(PlayHLS_AdMainAnon ? 'scheduled the switch back to the signed-in session' : 'scheduled a quality restore reload');
 
-    Main_setTimeout(
+    PlayHLS_AdScheduleRestore._timerId = Main_setTimeout(
         function () {
+            if (seq !== PlayHLS_AdScheduleRestore._seq) return;
             PlayHLS_AdRestoreScheduled = false;
 
             //The main stream left its escape session meanwhile (another channel, a reopen at
@@ -1183,7 +1193,8 @@ function PlayHLS_AdScheduleRestore(delay) {
                 PlayHLS_AdRestoreLoadId = Play_loadDataId;
             }
         },
-        delay ? delay : PlayHLS_AdRestoreFirstMs
+        delay ? delay : PlayHLS_AdRestoreFirstMs,
+        PlayHLS_AdScheduleRestore._timerId
     );
 }
 

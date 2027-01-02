@@ -600,6 +600,7 @@ function Chat_loadChatSuccess(responseObj, id) {
 
         div = '';
         mmessage = comments[i].message;
+        PerspectivePeaks_Observe(comments[i]);
 
         //TODO check support for this feature
         // if (

@@ -380,7 +380,7 @@ var Settings_value = {
     },
     global_font_offset: {
         //Migrated to dialog
-        values: [-3, -2, -1, 0, 1, 2, 3],
+        values: [-3, -2, -1, 0, 1, 2, 3, 4, 5, 6],
         defaultValue: 4
     },
     buffer_live: {
@@ -848,6 +848,16 @@ var Settings_value = {
     hide_player_clock: {
         //Migrated to dialog
         values: ['no', 'yes'],
+        defaultValue: 1
+    },
+    player_header_bg: {
+        //Migrated to dialog
+        values: ['gradient', 'dark'],
+        defaultValue: 1
+    },
+    player_header_size: {
+        //Migrated to dialog
+        values: ['normal', 'large', 'extra large'],
         defaultValue: 1
     },
     hide_main_screen_title: {
@@ -1322,6 +1332,7 @@ function Settings_SetDefaults() {
     Settings_SetClock();
     Settings_HideMainClock();
     Settings_HidePlayerClock();
+    Settings_UpdatePlayerHeader();
     Settings_HideScreenTitle();
     Settings_SetAutoMinimizeTimeout();
     Settings_HideEtcHelp();
@@ -1678,7 +1689,12 @@ function Settings_SetDefault(position) {
         AddUser_UpdateSidePanelAfterShow();
         UserLiveFeed_ResetAddCellsize();
         Sidepannel_Scroll(true);
-    } else if (position === 'hide_screen_counter') Settings_ShowCounter();
+        Settings_FocusEdgeCache = {};
+        if (Settings_DialogScrollCenter && Main_isElementShowing('dialog_settings')) {
+            Settings_ScrollConatiner('settings_scroll_container_scroll', Settings_DialogPos);
+        }
+    } else if (position === 'player_header_bg' || position === 'player_header_size') Settings_UpdatePlayerHeader();
+    else if (position === 'hide_screen_counter') Settings_ShowCounter();
     else if (position === 'round_images') Settings_UpdateRoundImages();
     else if (position === 'hide_main_clock') Settings_HideMainClock();
     else if (position === 'hide_player_clock') Settings_HidePlayerClock();
@@ -2164,6 +2180,22 @@ function Settings_HideMainClock() {
 
 function Settings_HidePlayerClock() {
     Settings_HideElem('stream_clock', Settings_Obj_default('hide_player_clock') === 1);
+}
+
+function Settings_UpdatePlayerHeader() {
+    var ele = Main_getElementById('playerinfo');
+    if (!ele) return;
+
+    var dark = Settings_Obj_default('player_header_bg') === 1,
+        size = Settings_Obj_default('player_header_size');
+
+    if (dark) Main_AddClassWithEle(ele, 'playerinfo-dark');
+    else Main_RemoveClassWithEle(ele, 'playerinfo-dark');
+
+    Main_RemoveClassWithEle(ele, 'playerinfo-size-large');
+    Main_RemoveClassWithEle(ele, 'playerinfo-size-xlarge');
+    if (size === 1) Main_AddClassWithEle(ele, 'playerinfo-size-large');
+    else if (size === 2) Main_AddClassWithEle(ele, 'playerinfo-size-xlarge');
 }
 
 function Settings_HideScreenTitle() {
@@ -2654,7 +2686,7 @@ function Settings_SetMaxInstances() {
         len = Settings_CodecsValue.length;
     for (i; i < len; i++) {
         if (
-            !Settings_DisableCodecs.includes(Settings_CodecsValue[i].nameType) &&
+            Settings_DisableCodecs.indexOf(Settings_CodecsValue[i].nameType) === -1 &&
             !Main_A_includes_B(Settings_CodecsValue[i].nameType ? Settings_CodecsValue[i].nameType.toLowerCase() : '', 'google')
         ) {
             Play_MaxInstances = Settings_CodecsValue[i].instances > -1 ? Settings_CodecsValue[i].instances : 10;
@@ -3043,7 +3075,8 @@ function Settings_DialogShowBitrate(click) {
     Settings_DialogShow(
         obj,
         STR_PLAYER_BITRATE + STR_BR + STR_BR + STR_PLAYER_BITRATE_SUMMARY + STR_BR + STR_BR + STR_PLAYER_BITRATE_SUMMARY_ETC,
-        click
+        click,
+        true
     );
 }
 
@@ -3166,7 +3199,7 @@ function Settings_DialogShowSmallPayer(click) {
         }
     };
 
-    Settings_DialogShow(obj, STR_SIDE_PANEL_PLAYER, click);
+    Settings_DialogShow(obj, STR_SIDE_PANEL_PLAYER, click, true);
 }
 
 function Settings_DialogShowNotification(click) {
@@ -3222,7 +3255,7 @@ function Settings_DialogShowNotification(click) {
         }
     };
 
-    Settings_DialogShow(obj, STR_NOTIFICATION_OPT, click);
+    Settings_DialogShow(obj, STR_NOTIFICATION_OPT, click, true);
 }
 
 function Settings_DialogShowDpad(click) {
@@ -3251,6 +3284,8 @@ function Settings_DialogShowUIOpt(click) {
     Settings_value.burn_in_protection.values = [STR_NO, STR_YES];
     Settings_value.hide_main_clock.values = [STR_NO, STR_YES];
     Settings_value.hide_player_clock.values = [STR_NO, STR_YES];
+    Settings_value.player_header_bg.values = [STR_PLAYER_HEADER_BG_GRADIENT, STR_PLAYER_HEADER_BG_DARK];
+    Settings_value.player_header_size.values = STR_PLAYER_HEADER_SIZE_ARRAY;
     Settings_value.hide_main_screen_title.values = [STR_NO, STR_YES];
     Settings_value.hide_etc_help_text.values = [STR_NO, STR_YES];
     Settings_value.round_images.values = [STR_NO, STR_YES];
@@ -3292,6 +3327,18 @@ function Settings_DialogShowUIOpt(click) {
             values: Settings_value.global_font_offset.values,
             title: STR_GLOBAL_FONT,
             summary: STR_GLOBAL_FONT_SUMMARY
+        },
+        player_header_bg: {
+            defaultValue: Settings_value.player_header_bg.defaultValue,
+            values: Settings_value.player_header_bg.values,
+            title: STR_PLAYER_HEADER_BG,
+            summary: STR_PLAYER_HEADER_BG_SUMMARY
+        },
+        player_header_size: {
+            defaultValue: Settings_value.player_header_size.defaultValue,
+            values: Settings_value.player_header_size.values,
+            title: STR_PLAYER_HEADER_SIZE,
+            summary: STR_PLAYER_HEADER_SIZE_SUMMARY
         },
         round_images: {
             defaultValue: Settings_value.round_images.defaultValue,
@@ -3355,7 +3402,7 @@ function Settings_DialogShowUIOpt(click) {
         }
     };
 
-    Settings_DialogShow(obj, STR_UI_SETTINGS, click);
+    Settings_DialogShow(obj, STR_UI_SETTINGS, click, true);
 }
 
 function Settings_DialogShowCustomOpt(click) {
@@ -3700,7 +3747,8 @@ function Settings_DialogBackupSync(click) {
             STR_SPACE_HTML +
             STR_SPACE_HTML +
             (GDriveConfig.backupSize ? STR_BACKUP_SIZE + STR_SPACE + '<spam class="class_bold">' + GDriveConfig.backupSize + '</spam>' : ''),
-        click
+        click,
+        true
     );
 
     Settings_DialogBackupSyncRefresh();
@@ -3965,7 +4013,7 @@ function Settings_DialogShowChat(click) {
     //Use off set if there is too many options
     //Ajust the value as per setting option by trying diff Global app font size offset
     var fontOffset = Settings_Obj_default('global_font_offset') + 4,
-        offset = Object.keys(obj).length - fontOffset;
+        offset = Math.max(1, Object.keys(obj).length - fontOffset);
 
     Settings_DialogShow(obj, STR_CHAT_OPTIONS, click, offset);
 }
@@ -4039,7 +4087,12 @@ function Settings_block_qualities(click) {
         }
     };
 
-    Settings_DialogShow(obj, STR_BLOCK_RES + STR_BR + STR_BR + STR_BLOCK_RES_SUMMARY + STR_BR + STR_BR + STR_BLOCK_RES_SUMMARY_EXTRA, click);
+    Settings_DialogShow(
+        obj,
+        STR_BLOCK_RES + STR_BR + STR_BR + STR_BLOCK_RES_SUMMARY + STR_BR + STR_BR + STR_BLOCK_RES_SUMMARY_EXTRA,
+        click,
+        true
+    );
 }
 
 function Settings_Dialog_isVisible() {
@@ -4282,7 +4335,8 @@ function Settings_DialogShowRestoreBackup(click) {
     Settings_DialogShow(
         obj,
         STR_BACKUP_SYNC_RESTORE + STR_BR + STR_BR + STR_BACKUP_SYNC_RESTORE_SUMMARY + STR_BR + STR_BR + STR_BACKUP_RESTORE_SUMMARY + STR_BR,
-        click
+        click,
+        true
     );
     Main_textContent('dialog_setting_close_text', '');
 }

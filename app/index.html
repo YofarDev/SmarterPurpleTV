@@ -1680,7 +1680,21 @@
 
             .playerinfo {
                 width: 100%;
-                background: linear-gradient(to bottom, rgba(11, 10, 14, 0.92), rgba(11, 10, 14, 0));
+                padding-bottom: 3.5%;
+                background: linear-gradient(
+                    to bottom,
+                    rgba(11, 10, 14, 0.94) 0%,
+                    rgba(11, 10, 14, 0.82) 55%,
+                    rgba(11, 10, 14, 0.45) 80%,
+                    rgba(11, 10, 14, 0) 100%
+                );
+            }
+
+            #playerinfo.playerinfo-dark {
+                padding-bottom: 1.5%;
+                background: rgba(11, 10, 14, 0.92);
+                border-bottom: 0.09em solid #2b2438;
+                box-shadow: 0 0.4em 1.2em rgba(0, 0, 0, 0.45);
             }
 
             .partnericon_div {
@@ -2134,6 +2148,11 @@
                 background-color: rgba(11, 10, 14, 0.55);
             }
 
+            .merged-chat #chat_box_holder0,
+            .merged-chat #chat_box_holder1 {
+                visibility: hidden;
+            }
+
             .chat_container1 {
                 left: 0.2%;
                 top: 0.2%;
@@ -2368,9 +2387,11 @@
             .navigation-settings .settings_value {
                 width: 24%;
                 font-size: 65%;
+                margin-left: 0.4em;
+                margin-right: 0.4em;
             }
             .navigation-settings .settings_name {
-                width: 68.5%;
+                width: 66.5%;
             }
             .navigation-settings #debug_logs_token_div .settings_name {
                 width: 48%;
@@ -2396,9 +2417,23 @@
             .navigation-settings #dialog_settings .about_dialogs {
                 width: 76% !important;
                 margin-left: 12% !important;
+                max-height: 91vh;
+                display: flex;
+                flex-direction: column;
                 padding: 0.9em 1.2em;
                 box-sizing: border-box;
                 background-color: #1e1b25;
+            }
+            .navigation-settings #dialog_settings_text {
+                display: flex;
+                flex-direction: column;
+                max-height: 100%;
+                min-height: 0;
+                overflow: hidden;
+            }
+            .navigation-settings #settings_dialog_title,
+            .navigation-settings #dialog_setting_close_text {
+                flex: 0 0 auto;
             }
             .settings_dialog_title {
                 margin-bottom: 0.6em;
@@ -2469,6 +2504,18 @@
             .settings_scroll_container {
                 height: 87vh;
                 overflow: hidden;
+            }
+
+            /* Keep tall dialogs inside the 4.5% safe margin even at +6 font offset and with multi-paragraph titles. */
+            .navigation-settings #dialog_settings .settings_scroll_container {
+                flex: 1 1 auto;
+                min-height: 0;
+                height: auto;
+                max-height: none;
+            }
+            .navigation-settings #dialog_settings .settings_scroll_container > div {
+                padding: 0.3em 0.25em;
+                box-sizing: border-box;
             }
 
             /* room for the focus outline of the first and last options inside the clipped area */
@@ -4280,6 +4327,12 @@
             #scene_channel_panel #stream_info {
                 padding: 2.7% 5% 0 5%;
             }
+            #scene_channel_panel #stream_info .playmaininfo {
+                width: 82%;
+            }
+            #scene2.player-ui-drawer-open #scene_channel_panel #stream_info .playmaininfo {
+                width: 47%;
+            }
             #scene_channel_panel #stream_info img.stream_info_icon {
                 width: 4.5%;
                 border-radius: 50%;
@@ -4293,13 +4346,13 @@
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
-                max-width: 70%;
+                max-width: 100%;
                 font-size: 100%;
             }
             #scene_channel_panel #stream_info_game,
             #scene_channel_panel #stream_info .stream_info_timers {
-                font-size: 85%;
-                color: #c1b8cd;
+                font-size: 90%;
+                color: #e2dce9;
             }
             #scene_channel_panel #stream_info_game {
                 display: inline;
@@ -4319,6 +4372,47 @@
                 letter-spacing: 0.04em;
                 text-transform: uppercase;
                 vertical-align: middle;
+            }
+            /* Player header text size presets (Settings › Interface › Player header text size). */
+            #scene_channel_panel #playerinfo.playerinfo-size-large #stream_info {
+                padding-top: 3.1%;
+            }
+            #scene_channel_panel #playerinfo.playerinfo-size-large #stream_info .playmaininfo {
+                font-size: 112%;
+                line-height: 2.35ch;
+            }
+            #scene_channel_panel #playerinfo.playerinfo-size-large #stream_info img.stream_info_icon {
+                width: 5.2%;
+            }
+            #playerinfo.playerinfo-size-large .playclock {
+                font-size: 115%;
+            }
+            #playerinfo.playerinfo-size-large #stream_info_pp {
+                font-size: 140% !important;
+            }
+            #playerinfo.playerinfo-size-large #stream_info_multi,
+            #playerinfo.playerinfo-size-large #stream_info_multi_big {
+                font-size: 135% !important;
+            }
+            #scene_channel_panel #playerinfo.playerinfo-size-xlarge #stream_info {
+                padding-top: 3.5%;
+            }
+            #scene_channel_panel #playerinfo.playerinfo-size-xlarge #stream_info .playmaininfo {
+                font-size: 132%;
+                line-height: 2.4ch;
+            }
+            #scene_channel_panel #playerinfo.playerinfo-size-xlarge #stream_info img.stream_info_icon {
+                width: 5.8%;
+            }
+            #playerinfo.playerinfo-size-xlarge .playclock {
+                font-size: 130%;
+            }
+            #playerinfo.playerinfo-size-xlarge #stream_info_pp {
+                font-size: 155% !important;
+            }
+            #playerinfo.playerinfo-size-xlarge #stream_info_multi,
+            #playerinfo.playerinfo-size-xlarge #stream_info_multi_big {
+                font-size: 148% !important;
             }
         </style>
     </head>
@@ -6177,6 +6271,7 @@
         <script src="specific/Sidepannel.js" defer></script>
         <script src="specific/UIFocus.js" defer></script>
         <script src="specific/Navigation.js" defer></script>
+        <script src="specific/Perspectives.js" defer></script>
         <script src="specific/PlayerUI.js" defer></script>
         <script src="general/resize.js" defer></script>
         <script src="specific/ScreensObj.js" defer></script>

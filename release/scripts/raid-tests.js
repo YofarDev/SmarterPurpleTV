@@ -381,4 +381,33 @@ function raidEvent(from, toLogin, toName) {
     checkEqual(s.timerCount(), 1, 'the retry budget was reset for the new stream');
 }
 
+//13. Manual channel switch or PiP while raid lookup is in flight cancels the switch
+{
+    const s = makeSandbox();
+    loadModule(s);
+    welcomeAndSubscribe(s);
+    const socket = s._sockets[s._sockets.length - 1];
+    socket.message({metadata: {message_type: 'notification'}, payload: {subscription: {type: 'channel.raid'}, event: raidEvent('111', 'target', 'Target')}});
+    const fetch = lastHttp(s, 'get');
+    const savedCheckId = s.PlayRaid_SwitchCheckId;
+
+    //Viewer manually switches to channel 555 before the Helix lookup returns
+    s.Play_data.data[14] = '555';
+    s.PlayRaid_SetChannel('555');
+    fetch.success(JSON.stringify({data: [{user_id: '999', user_login: 'target', user_name: 'Target', title: 't', game_name: 'g'}]}), null, savedCheckId);
+    checkEqual(s._openStreamCount(), 0, 'in-flight raid lookup does not override a manual channel switch');
+    checkEqual(s.Play_data.data[14], '555', 'player stays on the manually chosen channel');
+
+    //Same if PiP opened while lookup was in flight (even without SetChannel yet)
+    const s2 = makeSandbox();
+    loadModule(s2);
+    welcomeAndSubscribe(s2);
+    const sock2 = s2._sockets[s2._sockets.length - 1];
+    sock2.message({metadata: {message_type: 'notification'}, payload: {subscription: {type: 'channel.raid'}, event: raidEvent('111', 'target', 'Target')}});
+    const fetch2 = lastHttp(s2, 'get');
+    s2.PlayExtra_PicturePicture = true;
+    fetch2.success(JSON.stringify({data: [{user_id: '999', user_login: 'target', user_name: 'Target', title: 't', game_name: 'g'}]}), null, s2.PlayRaid_SwitchCheckId);
+    checkEqual(s2._openStreamCount(), 0, 'in-flight raid lookup does not fire once PiP started');
+}
+
 console.log(passed + ' raid follower checks passed');

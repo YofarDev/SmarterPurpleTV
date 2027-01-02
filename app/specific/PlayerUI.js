@@ -213,6 +213,7 @@ function PlayerUI_Close(hidePanel) {
 }
 
 function PlayerUI_Open(group) {
+    if (group.indexOf('perspective') === 0) return Perspective_Action(group);
     Main_clearTimeout(PlayerUI_State.hiddenTimer);
     Play_clearHidePanel();
     var initializer =
@@ -429,6 +430,7 @@ function PlayerUI_Render() {
         frame.entries = barGroups;
     } else if (frame.group === 'more') {
         frame.entries = ['content', 'playback', 'audio', 'preview', 'diagnostics'];
+        Perspective_Menu(frame.entries, labels);
         for (i = 0; i < frame.entries.length; i++) {
             node = Navigation_Button(menu, 'player-ui-row-' + i, labels[frame.entries[i]], PlayerUI_OpenAt.bind(null, i, frame.entries[i]));
             node.onfocus = PlayerUI_SetIndex.bind(null, i, 'more');

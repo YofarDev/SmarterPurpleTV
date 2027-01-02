@@ -484,15 +484,21 @@ function PlayVod_loadDataResult(response) {
     }
 }
 
+var PlayVod_EndErrorId;
 function PlayVod_loadDataErrorFinish() {
     if (Main_IsOn_OSInterface) {
         Play_HideBufferDialog();
 
         Play_showWarningDialog(STR_410_ERROR + (ScreenObj[Main_values.Main_Go].screen === Main_HistoryLive ? STR_PREVIEW_VOD_DELETED : ''), 2000);
 
-        Main_setTimeout(function () {
-            Play_PlayEndStart(2);
-        }, 2000);
+        var loadId = PlayVod_loadDataId;
+        PlayVod_EndErrorId = Main_setTimeout(
+            function () {
+                if (PlayVod_isOn && PlayVod_loadDataId === loadId) Play_PlayEndStart(2);
+            },
+            2000,
+            PlayVod_EndErrorId
+        );
     } else PlayVod_loadDataSuccessFake();
 }
 
@@ -687,6 +693,10 @@ function PlayVod_UpdateHistory(screen, saveOffset) {
 }
 
 function PlayVod_ClearVod() {
+    Main_clearTimeout(PlayVod_EndErrorId);
+    Play_ClearEndTimers();
+    PerspectivePeaks_Clear();
+    if (OSInterface_PerspectiveAvailable()) OSInterface_Perspective("Stop");
     //Main_Log('PlayVod_ClearVod');
 
     PlayVod_ScrubHoldStop(false);
@@ -849,6 +859,7 @@ var PlayVod_ProgresMinSize = -0.5;
 var PlayVod_ProgresYoffset = '%, -27%)';
 
 function PlayVod_ProgressBarrUpdate(current_time_seconds, duration_seconds, update_bar) {
+    PerspectivePeaks_Draw(duration_seconds);
     Main_textContentWithEle(Play_BottonIcons_Progress_CurrentTime, Play_timeS(current_time_seconds));
 
     //Prevent divider by null or zero

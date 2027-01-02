@@ -32,6 +32,7 @@ function calculateFontSize() {
     //Prevent crash in case Settings_value is not yet loaded
     try {
         offset = Settings_value.global_font_offset.values[Main_getItemInt('global_font_offset', Settings_value.global_font_offset.defaultValue) - 1];
+        if (typeof offset !== 'number') offset = 0;
     } catch (e) {
         offset = 0;
     }

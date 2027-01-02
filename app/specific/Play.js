@@ -225,6 +225,7 @@ function Play_Start(offline_chat) {
 
     Play_isOn = true;
     Play_Playing = false;
+    Play_ClearEndTimers();
     var skipTest = false;
 
     if (offline_chat) {
@@ -233,6 +234,11 @@ function Play_Start(offline_chat) {
         Play_showBufferDialog();
         Play_loadData();
     } else {
+        //Opening from a preview skips Play_loadData: retire any pending load and ad-escape state of the previous stream
+        Play_ResetAdLoadState();
+        Play_loadDataId = new Date().getTime();
+        PlayHLS_AdKeepCurrentId = 0;
+
         Play_data.AutoUrl = Play_PreviewURL;
         Play_SkipStartAuto = !PlayClip_DontSkipStartAuto;
         Play_loadDataSuccessEnd(Play_PreviewResponseText, true, false, true);
@@ -806,16 +812,7 @@ function Play_loadData(synchronous, keepCurrentOnAds) {
         //A new open (another channel, a reopen) starts the escape ladder over: a previous
         //stream's exhausted rounds must not leave this one without escapes for minutes
         if (!keepCurrentOnAds) {
-            Play_AdBlockReloadRound = 0;
-            Play_AdBlockReloadSuppressUntil = 0;
-            //A hold released by leaving the previous stream says nothing about this one
-            Play_AdHoldEndedAt = 0;
-            //Neither does an ad free session kept for the previous one
-            Play_AdCleanSession = null;
-            Play_AdCleanTimerStop();
-            Play_AdCleanSwitchAt = 0;
-            //Or a clean look at its signed-in session
-            PlayHLS_AdRestoreCleanAt = 0;
+            Play_ResetAdLoadState();
         }
 
         //On resume to avoid out of sync resumes we run PP synchronous
@@ -831,6 +828,23 @@ function Play_loadData(synchronous, keepCurrentOnAds) {
             PlayHLS_GetPlayListAsync(true, Play_data.data[6], Play_loadDataId, null, Play_loadDataResult);
         }
     } else Play_loadDataSuccessFake();
+}
+
+function Play_ResetAdLoadState() {
+    Play_AdRecheckStop();
+    Play_AdBlockReloadRound = 0;
+    Play_AdBlockReloadSuppressUntil = 0;
+    //A hold released by leaving the previous stream says nothing about this one
+    Play_AdHoldEndedAt = 0;
+    //Neither does an ad free session kept for the previous one
+    Play_AdCleanSession = null;
+    Play_AdCleanTimerStop();
+    Play_AdCleanSwitchAt = 0;
+    //Or a clean look / restore timer from its escape session
+    PlayHLS_AdRestoreCleanAt = 0;
+    PlayHLS_AdMainAutoplay = false;
+    PlayHLS_AdMainAnon = false;
+    PlayHLS_AdCancelRestore();
 }
 
 var Play_AdBlockReloadLast = 0;
@@ -1131,13 +1145,28 @@ function Play_OlddataSet() {
     return Play_data_old.data.length > 0;
 }
 
+var Play_ForbiddenLiveId;
+var Play_PannelEndStartId;
+
+function Play_ClearEndTimers() {
+    Main_clearTimeout(Play_ForbiddenLiveId);
+    Main_clearTimeout(Play_PannelEndStartId);
+}
+
 function Play_ForbiddenLive() {
     Play_HideBufferDialog();
     Play_showWarningMiddleDialog(STR_FORBIDDEN, 3000);
 
-    Main_setTimeout(function () {
-        if (Play_isOn) Play_EndErrorStart();
-    }, 4000);
+    var loadId = Play_loadDataId,
+        channel = Play_data.data[14];
+
+    Play_ForbiddenLiveId = Main_setTimeout(
+        function () {
+            if (Play_isOn && Play_loadDataId === loadId && Play_data.data[14] === channel) Play_EndErrorStart();
+        },
+        4000,
+        Play_ForbiddenLiveId
+    );
 }
 
 //Browsers crash trying to get the streams link
@@ -1676,8 +1705,10 @@ function Play_ClearPlay(clearChat) {
     PlayVod_previews_clear();
 
     Play_Playing = false;
+    Play_ClearEndTimers();
     Main_removeEventListener('keydown', Play_handleKeyDown);
     if (clearChat) {
+        if (PerspectiveChat.mode) PerspectiveChat_Stop();
         ChatLive_Clear(0);
         //Not only in Play_shutdownStream: opening a VOD, a rewind or the search leaves the stream without it
         PlayRaid_Close();
@@ -2258,17 +2289,24 @@ function Play_PannelEndStart(PlayVodClip, fail_type, errorCode) {
         Play_showWarningDialog((fail_type === 1 ? STR_PLAYER_ERROR : STR_PLAYER_LAG_ERRO) + Play_GetErrorCode(errorCode), 2000);
     }
 
-    Main_setTimeout(
+    var loadId = PlayVodClip === 1 ? Play_loadDataId : PlayVodClip === 2 ? PlayVod_loadDataId : 0,
+        channel = PlayVodClip === 1 ? Play_data.data[14] : null;
+
+    Play_PannelEndStartId = Main_setTimeout(
         function () {
             if (PlayVodClip === 1) {
+                if (!Play_isOn || Play_loadDataId !== loadId || Play_data.data[14] !== channel) return;
                 //live
                 PlayExtra_ClearExtra();
                 Play_EndErrorStart();
             } else {
+                if (PlayVodClip === 2 && (!PlayVod_isOn || PlayVod_loadDataId !== loadId)) return;
+                if (PlayVodClip === 3 && !PlayClip_isOn) return;
                 Play_PlayEndStart(PlayVodClip);
             }
         },
-        PlayVodClip === 1 ? 2000 : 0 //Allow a delay before check the host, to make sure the server has updated
+        PlayVodClip === 1 ? 2000 : 0, //Allow a delay before check the host, to make sure the server has updated
+        Play_PannelEndStartId
     );
 }
 

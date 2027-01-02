@@ -951,6 +951,15 @@ function en_USLang() {
     STR_FROM_SIMPLE = 'from';
     STR_HIDE_MAIN_CLOCK = 'Hide main screen clock';
     STR_HIDE_PLAYER_CLOCK = 'Hide player clock';
+    STR_PLAYER_HEADER_BG = 'Player header background';
+    STR_PLAYER_HEADER_BG_SUMMARY =
+        'Use a darker solid backdrop behind the channel name, stream title, duration and viewer count in the player for easier reading over bright video.';
+    STR_PLAYER_HEADER_BG_GRADIENT = 'Gradient';
+    STR_PLAYER_HEADER_BG_DARK = 'Dark';
+    STR_PLAYER_HEADER_SIZE = 'Player header text size';
+    STR_PLAYER_HEADER_SIZE_SUMMARY =
+        'Makes the channel name, stream title, duration and viewer count larger in the player without changing the rest of the app.';
+    STR_PLAYER_HEADER_SIZE_ARRAY = ['Normal', 'Large', 'Extra large'];
     STR_HIDE_MAIN_SCREEN_TITLE = 'Hide main screen title';
     STR_HIDE_MAIN_SCREEN_TITLE_SUMMARY = 'The center title, lives, clips, settings etc ...';
     STR_HIDE_ETC_HELP_INFO = 'Hide on-screen navigation tips';

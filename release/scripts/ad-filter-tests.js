@@ -660,6 +660,21 @@ function runMainLadder(s, ladderAds) {
     s.PlayHLS_AdMainAutoplay = false;
     s.timeouts.shift()();
     checkEqual(s.loads.length, 0, 'no restore reload once back at full quality');
+
+    //Switching to another channel that also needs a quality restore must re-arm for the new channel
+    //instead of being blocked by the previous channel's pending timer
+    s.Play_data.data[6] = 'chanA';
+    s.PlayHLS_AdMainAutoplay = true;
+    s.PlayHLS_AdScheduleRestore();
+    const staleTimerA = s.timeouts.shift();
+    s.Play_data.data[6] = 'chanB';
+    s.PlayHLS_AdScheduleRestore();
+    checkEqual(s.timeouts.length, 1, 'new channel re-arms its own quality restore timer');
+    staleTimerA();
+    checkEqual(s.loads.length, 0, 'stale timer from previous channel is ignored');
+    checkEqual(s.PlayHLS_AdRestoreScheduled, true, 'stale timer does not disarm the new channel');
+    s.timeouts.shift()();
+    checkEqual(s.loads.length, 1, 'new channel restore timer runs the reload');
 })();
 
 /* Play.js escape requests: rounds, the post break afterglow, the per open reset. */

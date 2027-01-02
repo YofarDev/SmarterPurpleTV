@@ -257,6 +257,7 @@ function PlayExtra_End_success(doSwitch, fail_type, errorCode) {
 }
 
 function PlayExtra_SetPanel() {
+    PlayRaid_Close();
     Play_controls[Play_controlsChatSide].setLabel();
     Play_controls[Play_controlsChatSide].setIcon();
 
@@ -267,6 +268,7 @@ function PlayExtra_SetPanel() {
 }
 
 function PlayExtra_UnSetPanel() {
+    if (PerspectiveChat.mode) PerspectiveChat_Stop();
     PlayExtra_data = JSON.parse(JSON.stringify(Play_data_base));
     Play_controls[Play_controlsChatSide].setLabel();
     Play_controls[Play_controlsChatSide].setIcon();
@@ -280,6 +282,9 @@ function PlayExtra_UnSetPanel() {
     Main_ShowElement('stream_info');
 
     Play_AudioReset(0);
+    if (Play_isOn && !Play_MultiEnable && !PlayExtra_PicturePicture && Play_data.data.length > 14) {
+        PlayRaid_SetChannel(Play_data.data[14]);
+    }
 }
 
 function PlayExtra_ClearExtra() {
