@@ -206,7 +206,7 @@ public final class ChannelsUtils {
         int channel_type = channel.type;
         List<ChannelContentObj> Content = channel.Content;
 
-        if (Content != null) {
+        if (Content != null && !Content.isEmpty()) {
             int ContentSize = Content.size();
             int weight = ContentSize;
 
@@ -570,14 +570,6 @@ public final class ChannelsUtils {
         //Content is loaded even when the channel is not browsable, see SetUserLive
         List<ChannelContentObj> content = GetGamesContent(context, UserId, appPreferences);
 
-        if (content != null) {
-            int contentSize = content.size();
-
-            if (contentSize > 1) {
-                Collections.sort(content.subList(1, contentSize), compareViewers);
-            }
-        }
-
         StartChannel(
             context,
             new ChannelObj(R.mipmap.ic_launcher, CHANNELS_NAMES[Constants.CHANNEL_TYPE_GAMES], Constants.CHANNEL_TYPE_GAMES, content),
@@ -662,8 +654,6 @@ public final class ChannelsUtils {
 
         if (objSize < 1) {
             return null;
-        } else {
-            content.add(getRefreshContent(context));
         }
 
         Set<String> TempArray = new HashSet<>();
@@ -748,8 +738,11 @@ public final class ChannelsUtils {
 
             contentSize = content.size();
 
-            if (sort && contentSize > 1) {
-                Collections.sort(content.subList(1, contentSize), compareViewers);
+            if (contentSize > 0) {
+                if (sort && contentSize > 1) {
+                    Collections.sort(content, compareViewers);
+                }
+                content.add(getRefreshContent(context));
             }
         } catch (Exception e) {
             Tools.recordException(TAG, "ProcessLiveArray e ", e);
@@ -766,8 +759,7 @@ public final class ChannelsUtils {
 
         int objSize = Games != null ? Games.size() : 0;
 
-        if (objSize > 0) content.add(getRefreshContent(context));
-        else return null;
+        if (objSize < 1) return null;
 
         JsonObject obj;
         String box_art_url;
@@ -792,7 +784,10 @@ public final class ChannelsUtils {
                 }
             }
 
-            if (content.size() > 0) return content;
+            if (content.size() > 0) {
+                content.add(getRefreshContent(context));
+                return content;
+            }
         } catch (Exception e) {
             Tools.recordException(TAG, "GetGamesContent e ", e);
         }
