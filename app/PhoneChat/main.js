@@ -114,6 +114,7 @@ SPTVPhoneChat.App = (function () {
         composing: false,
         sending: false,
         nearBottom: true,
+        unreadBelow: false,
         chatTab: 'all',
         tvHistorySeq: 0,
         refreshing: null,
@@ -475,6 +476,7 @@ SPTVPhoneChat.App = (function () {
 
         if (result.ok && S.originOk && Auth.isConfigured()) {
             S.channel = recovered;
+            updateChatEmpty();
             el('pc-channel-name').textContent = S.channel;
 
             showBanner('stateAuthorizing', false, null);
@@ -511,6 +513,7 @@ SPTVPhoneChat.App = (function () {
 
         if (recovered) {
             S.channel = recovered;
+            updateChatEmpty();
             el('pc-channel-name').textContent = S.channel;
             showBanner(result.reason === 'denied' ? 'denied' : 'auth_error', true, Strings.tryAgain);
             setConnection('Sign-in failed', 'bad');
@@ -885,6 +888,7 @@ SPTVPhoneChat.App = (function () {
         box.scrollTop = box.scrollHeight;
         rowAutoScrollTop = box.scrollTop;
         S.nearBottom = true;
+        S.unreadBelow = false;
         el('pc-jump-latest').hidden = true;
     }
 
@@ -935,7 +939,10 @@ SPTVPhoneChat.App = (function () {
         updateChatEmpty();
         if (rowFlushVisible) {
             if (S.nearBottom) scrollToBottom();
-            else if (el('pc-picker').hidden) el('pc-jump-latest').hidden = false;
+            else {
+                S.unreadBelow = true;
+                if (el('pc-picker').hidden) el('pc-jump-latest').hidden = false;
+            }
         }
         rowFlushVisible = false;
     }
@@ -1644,6 +1651,7 @@ SPTVPhoneChat.App = (function () {
 
     function closePicker() {
         el('pc-picker').hidden = true;
+        if (S.unreadBelow && !S.nearBottom) el('pc-jump-latest').hidden = false;
         el('pc-input').focus();
     }
 
@@ -2015,6 +2023,9 @@ SPTVPhoneChat.App = (function () {
         S.ownBadges = null;
         setComposerEnabled(false);
         cancelRowFlush();
+        S.nearBottom = true;
+        S.unreadBelow = false;
+        el('pc-jump-latest').hidden = true;
         el('pc-messages').textContent = '';
         updateChatEmpty();
         closePicker();
@@ -2146,7 +2157,10 @@ SPTVPhoneChat.App = (function () {
             }
             rowAutoScrollTop = null;
             S.nearBottom = nearBottom();
-            if (S.nearBottom) el('pc-jump-latest').hidden = true;
+            if (S.nearBottom) {
+                S.unreadBelow = false;
+                el('pc-jump-latest').hidden = true;
+            }
         });
 
         el('pc-send').addEventListener('click', trySend);
@@ -2298,6 +2312,7 @@ SPTVPhoneChat.App = (function () {
             S.slowMode = 0;
             S.lastSendTime = 0;
             S.nearBottom = true;
+            S.unreadBelow = false;
             setModeration(false, 0);
             el('pc-input').value = '';
             el('pc-messages').textContent = '';
@@ -2390,6 +2405,7 @@ SPTVPhoneChat.App = (function () {
     function init() {
         el('pc-channel-name').textContent = 'SPTV Chat';
         setComposerEnabled(false);
+        updateChatEmpty();
 
         if (Local.isLocalPage()) {
             if (!Auth.storageAvailable()) {

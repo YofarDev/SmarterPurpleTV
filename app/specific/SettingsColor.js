@@ -256,10 +256,11 @@ function SettingsColor_DialogColorsStart() {
         'G',
         SettingsColor_ColorsObj[SettingsColor_ColorsObjG].pos[0]
     );
-    DivContent +=
-        SettingsColor_DivColorText('color_options' + SettingsColor_ColorsObjB, 'B', SettingsColor_ColorsObj[SettingsColor_ColorsObjB].pos[0]) +
-        STR_BR +
-        STR_BR;
+    DivContent += SettingsColor_DivColorText(
+        'color_options' + SettingsColor_ColorsObjB,
+        'B',
+        SettingsColor_ColorsObj[SettingsColor_ColorsObjB].pos[0]
+    );
 
     Main_innerHTML('dialog_color_options', DivContent);
 
@@ -590,25 +591,27 @@ function SettingsColor_SetAnimationStyle(pos) {
         //the static rules they mirror (focus_class_holder is written before the main stylesheet).
         var divider = TextColor.replace(SettingsColor_AlphaOne, ', 0.15)');
         cssClass +=
-            'body #dialog_about .about_dialogs,body #dialog_controls .about_dialogs,body #dialog_controls_player .about_dialogs,' +
-            'body #welcome_dialog .about_dialogs,body .navigation-enabled #dialog_thumb_opt .dialog_period,body .navigation-enabled .dialog_exit,' +
-            'body #update_dialog .dialog_exit,body #dialog_phone_chat .phone_chat_card,body #dialog_color .color_options,' +
-            'body .navigation-enabled #dialog_hist_setting .dialog_period,' +
-            'body #dialog_settings .about_dialogs,body .navigation-enabled #dialog_warning_text{background-color:' +
+            'body .about_dialogs,body .dialog_period,body .dialog_exit,body #dialog_phone_chat .phone_chat_card,' +
+            'body .navigation-enabled #dialog_warning_text{background-color:' +
             surface +
             ' !important;color:' +
             TextColor +
             ';border-color:' +
             divider +
-            ';}' +
+            ' !important;border-image:none !important;}' +
             'body #dialog_controls_text,body #dialog_controls_player_text,body #dialog_about_text .about_text_title,' +
             'body #welcome_dialog_text .about_text_title,body .navigation-enabled #dialog_opt_text,body .navigation-enabled #dialog_hist_text,' +
-            'body .settings_dialog_title::first-line,body .navigation-settings .settings_main,' +
-            'body #dialog_settings_text,body .navigation-settings .settings_name,body #dialog_settings .settings_name,' +
-            'body .navigation-settings .settings_value,body #dialog_settings .settings_value,body .navigation-enabled .hist_name,body .navigation-enabled .hist_value,' +
+            'body .navigation-settings .settings_dialog_title::first-line,body .settings_dialog_title::first-line,' +
+            'body .navigation-settings .settings_main,body #dialog_settings_text,body #dialog_codecs_text,body #chat_options_text,' +
+            'body #backup_dialog_text,body #dialog_accessibility_text,' +
+            'body .navigation-settings .settings_name,body #dialog_settings .settings_name,body #chat_options .settings_name,' +
+            'body #dialog_codecs .settings_name,body .settings_name,' +
+            'body .navigation-settings .settings_value,body #dialog_settings .settings_value,body #chat_options .settings_value,' +
+            'body #dialog_codecs .settings_value,body #dialog_OffSet_val,body .settings_value,' +
+            'body .navigation-enabled .hist_name,body .navigation-enabled .hist_value,' +
             'body #dialog_color .cavas_text,body #dialog_color .cavas_text_shadows,body #dialog_color .settings_name,' +
             'body #dialog_color .settings_value,body #main_dialog_exit_text,body #main_dialog_remove,body #main_dialog_user_text,' +
-            'body #dialog_period_text,body #update_dialog_text{color:' +
+            'body #restore_dialog_text,body #dialog_period_text,body #dialog_OffSet_text,body #chat_choose_dialog_text,body #update_dialog_text{color:' +
             TextColor +
             ';text-shadow:none;}' +
             'body .left{border-right-color:' +
@@ -655,7 +658,7 @@ function SettingsColor_SetAnimationStyle(pos) {
             textSoft +
             ';}' +
             'body .navigation-onboarding .navigation-button,body .navigation-enabled .button_dialog,body #update_dialog .button_dialog,' +
-            'body .phone_chat_close{background-color:' +
+            'body #chat_choose .button_dialog,body .button_dialog,body .phone_chat_close{background-color:' +
             background +
             ';border-color:' +
             divider +
@@ -663,14 +666,15 @@ function SettingsColor_SetAnimationStyle(pos) {
             TextColor +
             ';}' +
             'body .navigation-onboarding .navigation-button.navigation-focused,body .navigation-enabled .button_dialog.button_dialog_focused,' +
-            'body #update_dialog .button_dialog.button_dialog_focused,body .button_dialog:hover{background-color:' +
+            'body #update_dialog .button_dialog.button_dialog_focused,body #chat_choose .button_dialog.button_dialog_focused,' +
+            'body .phone_chat_close.button_dialog_focused,body .button_dialog.button_dialog_focused,body .button_dialog:hover{background-color:' +
             focusSurface +
             ';outline-color:' +
             focusColor +
             ';color:' +
             TextColor +
             ';}' +
-            //Search field and type buttons follow the saved palette too
+            //Search field and type buttons follow the saved palette too (separate placeholder rules for Chromium < 57)
             'body #search_scroll .input_class{background-color:' +
             background +
             ';color:' +
@@ -680,7 +684,10 @@ function SettingsColor_SetAnimationStyle(pos) {
             ';box-shadow:none;caret-color:' +
             focusColor +
             ';}' +
-            'body #search_scroll .input_class::placeholder,body #search_scroll .input_class::-webkit-input-placeholder{color:' +
+            'body #search_scroll .input_class::-webkit-input-placeholder{color:' +
+            textSoft +
+            ';}' +
+            'body #search_scroll .input_class::placeholder{color:' +
             textSoft +
             ';}' +
             'body #search_scroll .input_class:focus,body #search_scroll .input_class.input_class_focus{outline-color:' +

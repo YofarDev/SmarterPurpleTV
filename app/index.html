@@ -1327,10 +1327,11 @@
                 display: flex;
                 justify-content: space-evenly;
             }
-            /* Dialog buttons (exit, yes/no, update) read as buttons at rest, not just when focused: Panel
+            /* Dialog buttons (exit, yes/no, update, chat choose) read as buttons at rest, not just when focused: Panel
              * Charcoal with the Edge hairline, the focus treatment adds outline + Focus Fill */
             .navigation-enabled .button_dialog,
-            #update_dialog .button_dialog {
+            #update_dialog .button_dialog,
+            #chat_choose .button_dialog {
                 width: auto;
                 min-width: 22%;
                 padding: 0 0.7em;
@@ -1342,13 +1343,15 @@
                 border-radius: 0.25em;
             }
             .navigation-enabled .button_dialog.button_dialog_focused,
-            #update_dialog .button_dialog.button_dialog_focused {
+            #update_dialog .button_dialog.button_dialog_focused,
+            #chat_choose .button_dialog.button_dialog_focused {
                 background-color: #30253f;
             }
-            /* The exit / yes-no / update panel: the elevated surface, without the legacy violet edge gradients
+            /* The exit / yes-no / update / chat-choose panel: the elevated surface, without the legacy violet edge gradients
              * (violet is for focus, progress and active state only) */
             .navigation-enabled .dialog_exit,
-            #update_dialog .dialog_exit {
+            #update_dialog .dialog_exit,
+            #chat_choose .dialog_exit {
                 padding: 0.6em 1.2em 1.1em;
                 box-sizing: border-box;
                 background-color: #1e1b25;
@@ -2598,7 +2601,7 @@
             }
 
             .color_name {
-                width: 15% !important;
+                width: 28% !important;
             }
 
             .cavas_holder {
@@ -2642,28 +2645,28 @@
                 border-radius: 0.25em;
             }
             #dialog_color .cavas_holder {
-                height: 3.8vh;
+                height: 3.4vh;
             }
             #dialog_color #dialog_color_text {
                 height: auto;
-                margin: 1.1vh 2% 1.4vh;
+                margin: 0.9vh 2% 1.1vh;
                 font-family: 'Roboto';
                 font-size: 92%;
                 color: #c1b8cd;
             }
             #dialog_color .settings_div {
-                padding: 0.15em 0;
+                padding: 0.12em 0;
                 line-height: 1.15em;
             }
             #dialog_color .color_previews {
                 display: flex;
                 justify-content: center;
-                margin-top: 1.4vh;
+                margin-top: 1.1vh;
             }
             #dialog_color .color_preview_slot {
-                width: 24%;
+                width: 22%;
                 margin: 0 4%;
-                font-size: 2.4vh;
+                font-size: 2.3vh;
                 text-align: left;
             }
 
@@ -3599,6 +3602,19 @@
                 overflow: hidden;
                 text-overflow: ellipsis;
                 white-space: nowrap;
+            }
+            .navigation-enabled #dialog_hist_setting #dialog_hist_setting_3 .hist_name {
+                white-space: normal;
+            }
+            .navigation-enabled #dialog_hist_setting #dialog_hist_setting_name_3 {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+            .navigation-enabled #dialog_hist_setting .hist_name .settings_summary {
+                white-space: normal;
+                overflow: visible;
+                text-overflow: clip;
             }
             .navigation-enabled #dialog_thumb_opt .hist_value,
             .navigation-enabled #dialog_hist_setting .hist_value {

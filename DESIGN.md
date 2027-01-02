@@ -132,7 +132,7 @@ A near-monochrome charcoal palette with one violet accent family and a single se
 
 ### Semantic
 
-- **Live Red** (`#ff4d4d`): The app's one alert red: the live dot (always paired with a text badge where state must read as words), the update dot and label on the rail, update-warning text, codec "not supported" marks and the browser-test notice. Single source: `Main_ColorIndicatorLive` in `Main.js` (literal `#ff4d4d` only in CSS and in `default.js`, which loads before `Main.js`). The older `#ff5252` / `#ff8f8f` / `#ff2121` / `#ec0000` / `red` variants are retired.
+- **Live Red** (`#ff4d4d`): The app's one alert red: the live dot (always paired with a text badge where state must read as words), the update dot and label on the rail, update-warning text, codec "not supported" marks and the browser-test notice. Single source: `Main_ColorIndicatorLive` in `Main.js` (literal `#ff4d4d` only in CSS and in `default.js`, which loads before `Main.js`). The older `#ff5252` / `#ff8f8f` / `#ff2121` / `#ec0000` / `red` variants are retired. On light themes (`SettingsColor_IsLight`), `SettingsColor.js` deepens inline alert red to `#c62828` to preserve ≥ 4.5:1 contrast.
 - **Live Badge Red** (`#d92626`): The LIVE badge background — Live Red's hue deepened so white badge text keeps ≥ 4.5:1 contrast at badge size. Single source: `Main_ColorBadgeLive` in `Main.js` and `.stream_live_badge` in `app/index.html`.
 - **VOD Green** (`#00843a`): VOD badge background, white text on top. Single source: `Main_ColorBadgeVod` in `Main.js`.
 - **VOD Dot Green** (`#00a94b`): VOD state indicator dot — the brighter indicator hue of VOD Green. Single source: `Main_ColorIndicatorVod` in `Main.js`.
@@ -171,8 +171,8 @@ All sizes are percentages of the stage body font (29px at the 1080p reference), 
 
 One geometry: the app renders on a virtual 1920×1080 stage. `app/general/resize.js` fits the stage by height (wider than 16:9) or width (narrower), letterboxes the remainder, and sets body font to 29px × scale factor plus the user's `global_font_offset` setting. A handful of components get vh-derived pixel sizes through the generated `vh_class` style block. There are no breakpoints; the stage math replaces them.
 
-- **Safe margins:** Keep at least 4.5–5% around primary content; nothing important touches the screen edge.
-- **Shell:** A fixed narrow navigation rail opens over the content without moving its grid or previews. Following holds Live now, Videos, Channels, Categories.
+- **Safe margins:** Keep at least 4.5–5% around primary content; nothing important touches the screen edge. When `global_font_offset > 0`, `resize.js` emits `body`-prefixed rules in `#vh_class` that lift `.navigation-details` and trim `.navigation-settings #screens_holder` and detail-grid holders clear of `#navigation-footer`.
+- **Shell:** A fixed narrow navigation rail opens over the content without moving its grid or previews. While expanded (`.navigation-rail.navigation-expanded`), the footer shifts right (`left: 26.5%`) and the header/toolbar dim behind the rail (`opacity: 0.38`) so key hints stay unobstructed. Following holds Live now, Videos, Channels, Categories. Empty screens clear `#dialog_counter` rather than displaying `1/1`.
 - **Grid:** Three columns of fixed 16:9 thumbnails (a TV-validation hypothesis, not a law), scrolling inside the available area. The focused title and the channel-details action live in a reserved bottom area that stays reachable when large text reduces visible rows.
 - **Player:** A compact bar over the video with `[Play] [Chat][Quality][Layout] … [More][Channels]`; the timeline lives inside the bar card. Drawers open as one vertical selection column; the paused chip stays bottom-left once the bar hides.
 - **Traversal:** Left/Right move between card bodies and clamp at row ends — never wrap into another grid row. On refresh, identity resolves before numerical position.
@@ -211,22 +211,22 @@ Small, quiet radii expressed in em so they scale with text. Chips at 0.15em, bad
 The recurring live/VOD/clip card: 16:9 image, metadata row with a trailing **Actions** button in the corner (the Web 755 model). The card body is the remote focus target and holds the single-press primary action; holding OK — or activating Actions with a pointer — opens the item's options menu, never inheriting the body's hold timers. Focused cards take the Focus Fill with the grid focus ring; focused titles render in Focus Title White. The Actions pill sits on the art's bottom edge on category and channel cards so it never covers the name.
 
 - **Shape:** 0.25em radius card, 16:9 fixed image geometry
-- **Default:** transparent-to-Edge border, Secondary Grey-Violet metadata
+- **Default:** transparent-to-Edge border, Secondary Grey-Violet metadata; live cards keep the streamer name inside a single-line flex row (`.stream_info_live_row`) with ellipsis so long or CJK names never push game/viewer metadata off the card
 - **Focused:** Focus Fill `#30253f`, 0.16em Focus Lavender outline at 0.08em offset, no glow, no transition
 - **Category variant:** game name leads in Roboto-Bold at 112% (24px at 1080p) in primary text; one compact secondary line (`296.2K viewers`). Inside a category's live list the repeated `Playing <game>` line gives its slot to the stream title
 - **Switcher variant:** flat fill + `0.1em` Focus Lavender outline (0.05em offset), no glow, 200ms transition
 
 ### Navigation rail button
 
-Icon + label rows on Rail Charcoal. Focused: Focus Fill `#30253f` with a Focus Lavender outline. Current destination: text in Focus Lavender (`aria-current="page"`), separate from the focus outline so position and destination read independently.
+Icon + label rows on Rail Charcoal. Focused: Focus Fill `#30253f` with a Focus Lavender outline. Current destination: text in Focus Lavender (`aria-current="page"`) paired with a straight vertical `::before` pill when collapsed (avoiding curved inset-shadow artifacts on rounded corners), separate from the focus outline so position and destination read independently.
 
 ### Destination tabs
 
-Text tabs in the shell header; the selected one becomes a Tab Violet pill (white text, 0.55em radius). Unselected tabs are Soft Violet text on transparent.
+Text tabs in the shell header; the selected one becomes a Tab Violet pill (white text, 0.55em radius). Unselected tabs are Soft Violet text on transparent. The trailing Refresh button hides its left divider whenever `#navigation-tabs` is empty or hidden.
 
 ### Player bar buttons
 
-Icon buttons on Rail Charcoal, grouped `[Play] [Chat][Quality][Layout] … [More][Channels]`. The button that opened the current drawer keeps an inset underline while the rest of the bar recedes; captions read `Quality · <rendition>` with `Paused` on the right while paused.
+Icon buttons on Rail Charcoal, grouped `[Play] [Chat][Quality][Layout] … [More][Channels]`. The button that opened the current drawer keeps an inset underline while the rest of the bar recedes; captions read `Quality · <rendition>` with `Paused` on the right while paused. While `#scene2.player-ui-active` is open, live chat (`#chat_container0`) dims to `opacity: 0.42` so controls stay primary; when `.player-ui-drawer-open` narrows `#playerinfo`, `#stream_info_game` takes its own truncated block line and `#stream_live_time`'s leading `·` separator is suppressed so wrapped lines never begin with an orphan dot.
 
 ### Live badge
 
@@ -258,7 +258,11 @@ Card metadata at the 24px floor with the stream title on one line; the feed name
 
 ### Theming of the redesign panels
 
-The About, Controls (Remote basics), Settings dialogs, warning toast, sign-in code and Settings group titles follow the saved palette: `SettingsColor.js` re-emits their surface (Rail Charcoal slot), primary text, secondary text (text at 72%) and dividers (text at 15%) for light and custom palettes, prefixed with `body` to outrank the static rules. JS-built marks use the palette too: the Following heart reads `SettingsColor_Accent` (Royal Violet by default, the saved border color otherwise).
+All modal panels (`.about_dialogs`, `.dialog_period`, `.dialog_exit`, `#dialog_phone_chat .phone_chat_card`), the warning toast, sign-in code, Search field and type pills, position counter, spinner arrows, and Settings lists/group titles follow the saved palette: for light and custom palettes (`pos !== 0`), `SettingsColor.js` re-emits their elevated surface, tonal Focus Fill (surface blended 10% toward `TextColor`), primary text, secondary text (text at 72%), dividers (text at 15%), and light-background alert red (`#c62828`), prefixed with `body` to outrank the static rules and with split `::-webkit-input-placeholder` / `::placeholder` rules for Chromium < 57. Custom RGB colors (`SettingsColor_DefaultColors[1]`) restore lazily on first `SettingsColor_SetAnimationStyle(1)` call so early boot with animations disabled never throws. JS-built marks use the palette too: the Following heart reads `SettingsColor_Accent` (Royal Violet by default, the saved border color otherwise).
+
+### PhoneChat companion (`app/PhoneChat/`)
+
+Mobile dark theme built on the same Layered Charcoal surfaces (`#0b0a0e`, `#15121c`, `#1f1b29`, `#30253f`, `#7635fc`) with `#9a90b3` (Meta Grey) as the tertiary-text contrast floor (`≥ 4.5:1`). Standalone touch controls (`.pc-tab`, `.pc-muted-unmute`, icon and action buttons) meet a 44px minimum target and non-shrinking flex strips (`flex: 0 0 auto` on `#pc-picker-head`, `#pc-picker-tabs`, `#pc-picker-status`); inline `button.pc-user` spans inherit line-height with small `2px` vertical padding so wrapped chat messages keep even line rhythm without overlapping adjacent rows. `#pc-chat-tabs` stays hidden until a channel is active, and `#pc-jump-latest` suppresses while `#pc-picker` is open and restores on close if unread messages remain below.
 
 ### Accessibility in lists and dialogs
 

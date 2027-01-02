@@ -1105,12 +1105,12 @@
             error: 'Kanäle konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.',
             //Compact live-card units: Main_formatLiveDuration/Main_formatCompactViewers build the
             //card metadata line from these, no Intl; decimalSeparator is the decimal point only
-            compactK: ' Tsd.',
-            compactM: ' Mio.',
+            compactK: '\u00a0Tsd.',
+            compactM: '\u00a0Mio.',
             decimalSeparator: ',',
-            durationUnderMinute: '<1 min',
-            durationMinute: ' min',
-            durationHour: ' h'
+            durationUnderMinute: '<1\u00a0min',
+            durationMinute: '\u00a0min',
+            durationHour: '\u00a0h'
         };
         // This is a false/true var change if day comes first in your language eg (27/12/2010) day 27 month 12 year 2010
         //Then copy this and set it to true, if doesn't don't copy it
@@ -2411,31 +2411,26 @@
         STR_GOBACK = STR_GOBACK_START;
         STR_PAYPAL =
             //QR codes are drawn locally when About opens (Main_DrawAboutQrs): no image fetched from another domain
-            '<div style="vertical-align: middle;"><div class="class_bold" style="vertical-align: middle; display: inline-block; font-size: 120%;">' +
+            '<div class="about_donate_block"><div class="class_bold" style="font-size: 112%;">' +
             STR_PAYPAL_SUMMARY +
-            STR_BR +
-            STR_SPACE_HTML +
+            '</div><div class="about_donate_row">' +
             '<canvas id="about_qr_paypal" class="about_qr" width="400" height="400" aria-hidden="true"></canvas>' +
-            '<div style="display: inline-block; color: ' +
+            '<div class="about_donate_link" style="color: ' +
             LINK_COLOR +
-            ';font-size: 2.7vh;text-align: center; font-family: Roboto;">' +
-            STR_SPACE_HTML +
-            STR_SPACE_HTML +
+            ';">' +
             DefaultMakeLink('http://tiny.cc/donatetofgl27') +
-            STR_SPACE_HTML +
             '</div></div></div>';
 
         STR_BITCOIN =
-            '<div style="vertical-align: middle;"><div class="class_bold" style="vertical-align: middle; display: inline-block; font-size: 120%;">' +
+            '<div class="about_donate_block"><div class="class_bold" style="font-size: 112%;">' +
             STR_BITCOIN_SUMMARY +
-            STR_BR +
-            STR_SPACE_HTML +
-            '<div style="display: inline-block; color: ' +
+            '</div><div class="about_donate_row">' +
+            '<canvas id="about_qr_bitcoin" class="about_qr" width="400" height="400" aria-hidden="true"></canvas>' +
+            '<div class="about_donate_link" style="color: ' +
             LINK_COLOR +
-            ';font-size: 2.7vh;text-align: center; font-family: Roboto;">' +
+            ';">' +
             STR_BITCOIN_WALLET +
-            STR_SPACE_HTML +
-            '</div><canvas id="about_qr_bitcoin" class="about_qr" width="400" height="400" aria-hidden="true"></canvas></div></div>';
+            '</div></div></div>';
 
         STR_PIX =
             '<div style="vertical-align: middle;"><div class="class_bold" style="vertical-align: middle; display: inline-block; font-size: 120%;">' +
@@ -2682,7 +2677,7 @@
             STR_ABOUT_INFO_1 +
             STR_BR +
             STR_ABOUT_INFO_2 +
-            (Main_IsOn_OSInterface ? '' : STR_BR + STR_RED_DIV + STR_ABOUT_INFO_2_SOURCE + '</div>') +
+            (Main_IsOn_OSInterface ? '' : STR_BR + STR_RED_DIV + STR_ABOUT_INFO_2_SOURCE + '</div>' + STR_BR) +
             STR_CONTACT +
             STR_BR +
             STR_DIV_TITLE +
@@ -2718,8 +2713,7 @@
             STR_PAYPAL +
             STR_BITCOIN +
             '</div>' +
-            STR_BR +
-            STR_DIV_TITLE +
+            '<div class="about_close">' +
             STR_CLOSE_THIS +
             '</div></div>';
 
@@ -2891,9 +2885,9 @@
         STR_SINCE = 'Since';
         STR_AGAME = 'A Game';
         STR_PLACEHOLDER_PASS = 'Enter your password...';
-        STR_PLACEHOLDER_SEARCH = 'Enter your search ...';
-        STR_PLACEHOLDER_OAUTH = 'Enter your authorization key ...';
-        STR_PLACEHOLDER_USER = 'Enter your username and press Enter ...';
+        STR_PLACEHOLDER_SEARCH = 'Enter your search…';
+        STR_PLACEHOLDER_OAUTH = 'Enter your authorization key…';
+        STR_PLACEHOLDER_USER = 'Enter your username and press Enter…';
         STR_PLACEHOLDER_PRESS = 'Press Enter or Select key to,';
         STR_CHANNELS = 'Channels';
         STR_CHANNEL = 'Channel';
@@ -2909,7 +2903,7 @@
             'Connection failed or there is no content for this language. Change content language (hold left) or Press enter to Refresh';
         STR_NO = 'No';
         STR_FOR_THIS = 'for this';
-        STR_PLAYER_PROBLEM = 'Connection failed, unable to load video content, exiting ...';
+        STR_PLAYER_PROBLEM = 'Connection failed, unable to load video content, exiting…';
         STR_VODS = 'VODs';
         STR_HIGHLIGHTS = 'Highlights';
         STR_CLIPS = 'Clips';
@@ -2931,7 +2925,7 @@
         STR_CHANGELOG_SUMMARY = 'These are the latest changes. For the full list, check out the link below:';
         STR_UPDATE = 'Click to Update';
         STR_UPDATE_CHECK = 'Check for Updates';
-        STR_UPDATE_CHECKING = 'Checking for Updates ...';
+        STR_UPDATE_CHECKING = 'Checking for updates…';
         STR_UPDATE_CHECKING_FAIL = 'Update check failed';
         STR_NO_UPDATES = 'The app is up to date';
         STR_UPDATE_CHANGELOG = 'Updates & Changelog';
@@ -3087,7 +3081,7 @@
         STR_STAY_OPEN = 'Stay on the stream';
         STR_STAY_OPEN_SUMMARY = 'Remain on the stream and the app will check periodically to see if it returns live.';
         STR_STAY_CHECK = 'Check if stream is live in:';
-        STR_STAY_CHECKING = 'Checking if stream is live ...';
+        STR_STAY_CHECKING = 'Checking if stream is live…';
         STR_STAY_CHECK_LAST = 'Last result:';
         STR_STAY_IS_OFFLINE = 'The stream was offline';
         STR_NO_BROADCAST = 'No VOD';
@@ -3106,7 +3100,7 @@
         STR_SETTINGS_BUFFER_CLIP = 'Clips start buffer';
         STR_SETTINGS_LANG = 'Language';
         STR_LOADING_CHAT = 'Chat: Connecting to';
-        STR_LOADING_FAIL = 'Connecting timeout, Failed to log ...';
+        STR_LOADING_FAIL = 'Connection timed out, failed to log in…';
         STR_CHAT_CONNECTED = 'Chat: Connected';
         STR_CHAT_SEND_DELAY = 'Message sent. Due to chat delay settings, it will appear in the chat shortly.';
         STR_CHAT_DELAY = 'Chat: delay';
@@ -3197,8 +3191,8 @@
         STR_THUMB_RESOLUTION = 'Thumbnail quality';
         STR_THUMB_RESOLUTION_SUMMARY =
             "Default thumbnail resolution for lives, videos and games (can't be applied for clips). A lower value will help the app load faster, but the thumbnail may look blurry.";
-        STR_PAYPAL_SUMMARY = 'Paypal donations, use the link or QR code:';
-        STR_BITCOIN_SUMMARY = 'Bitcoin donations, use the wallet address or read the QR Code:';
+        STR_PAYPAL_SUMMARY = 'PayPal donations, use the link or QR code:';
+        STR_BITCOIN_SUMMARY = 'Bitcoin donations, use the wallet address or scan the QR code:';
         STR_PLAYER_PROBLEM_2 = 'Connection failed, unable to load stream info';
         STR_PLAYER_RESYNC = 'Player restart';
         STR_PLAYER_MULTI_ALL = 'All';
@@ -3280,7 +3274,7 @@
             'This is useful to prevent the app showing a long list of notifications when the app is not used for some time, for example when you turn off the device, or for when the screen is off (the app will not show notification in case the device is on but the screen is off).';
         STR_GLOBAL_FONT = 'Global app font size offset';
         STR_GLOBAL_FONT_SUMMARY =
-            'This will change the size of all text and most icons in the app (minus chat font size, because it has its own control), too small value may not be visible too big value will overflow the text box holder, that is way this value is limited, changing this will refresh all screens.';
+            'This will change the size of all text and most icons in the app (minus chat font size, because it has its own control), too small value may not be visible too big value will overflow the text box holder, that is why this value is limited, changing this will refresh all screens.';
         STR_MAIN_MENU = 'Main Menu';
         STR_USER_MENU = 'User Menu';
         STR_CH_IS_OFFLINE = 'Is offline';
@@ -3291,7 +3285,7 @@
             'There is a position counter that informs the current position, and the total loaded content on screens that have playable content. As you scroll, more content will load, and the total gets updated.';
         STR_SWITCH_POS = 'Switch: Starting Position offset';
         STR_SWITCH_POS_SUMMARY =
-            'Instead of starting at the first possible video, start a a lower position on the list, so there is no need to go lower down to find an older video.';
+            'Instead of starting at the first possible video, start at a lower position on the list, so there is no need to go lower down to find an older video.';
         STR_USER_OPTION = 'Choose an option for user';
         STR_MAIN_USER = 'Main user';
         STR_USER_TOP_LABEL = 'Click on a user to see options';
@@ -3380,7 +3374,7 @@
         STR_OPEN_CHANNEL = 'Open the channel';
         STR_THUMB_OPTIONS_KEY = 'Press enter above an action (to open or apply it), return to exit without applying';
         STR_DELETE_FROM_HISTORY = 'Delete this from history';
-        STR_CHECK_FOLLOW = 'Checking follow status ...';
+        STR_CHECK_FOLLOW = 'Checking follow status…';
         STR_REFRESH_DELETE = 'Refresh the screen after deleting to see the change.';
         STR_THUMB_OPTIONS_TOP = 'Hold OK for thumbnail options';
         STR_REPLACE_MULTI = 'Choose with to replace by the above?';
@@ -3741,7 +3735,7 @@
             'Makes the channel name, stream title, duration and viewer count larger in the player without changing the rest of the app.';
         STR_PLAYER_HEADER_SIZE_ARRAY = ['Normal', 'Large', 'Extra large'];
         STR_HIDE_MAIN_SCREEN_TITLE = 'Hide main screen title';
-        STR_HIDE_MAIN_SCREEN_TITLE_SUMMARY = 'The center title, lives, clips, settings etc ...';
+        STR_HIDE_MAIN_SCREEN_TITLE_SUMMARY = 'The center title, lives, clips, settings, etc.';
         STR_HIDE_ETC_HELP_INFO = 'Hide on-screen navigation tips';
         STR_HIDE_ETC_HELP_INFO_SUMMARY = "Navigation tips, such as 'Hold a key for an action' and related.";
         STR_INACTIVE_SETTINGS = 'Automatically minimize the app when inactive for';
@@ -4728,10 +4722,10 @@
         STR_WAITING = "Temps d'attente";
         STR_SINCE = 'Depuis';
         STR_AGAME = 'Un jeu';
-        STR_PLACEHOLDER_PASS = 'Entrez votre mot de passe...';
-        STR_PLACEHOLDER_SEARCH = 'Entrez votre recherche...';
-        STR_PLACEHOLDER_OAUTH = "Entrez votre clé d'autorisation...";
-        STR_PLACEHOLDER_USER = "Entrez votre nom d'utilisateur puis appuyez sur OK...";
+        STR_PLACEHOLDER_PASS = 'Entrez votre mot de passe…';
+        STR_PLACEHOLDER_SEARCH = 'Entrez votre recherche…';
+        STR_PLACEHOLDER_OAUTH = "Entrez votre clé d'autorisation…";
+        STR_PLACEHOLDER_USER = "Entrez votre nom d'utilisateur puis appuyez sur OK…";
         STR_PLACEHOLDER_PRESS = 'Appuyez sur OK ou Sélectionner pour';
         STR_CHANNELS = 'Chaînes';
         STR_CHANNEL = 'Chaîne';
@@ -5690,7 +5684,7 @@
             playerHelpAction: '{up}{down} Naviguer    {ok} Appliquer    {back} Retour',
             loadingQualities: 'Chargement des qualités…',
             switchTo: 'OK pour passer à ',
-            liveFor: 'En direct depuis ',
+            liveFor: 'En live ',
             separator: ' · ',
             watching: 'Visionnage ',
             paused: 'En pause',
@@ -5719,12 +5713,12 @@
             error: 'Impossible de charger les chaînes. Vérifiez votre connexion et réessayez.',
             //Compact live-card units: Main_formatLiveDuration/Main_formatCompactViewers build the
             //card metadata line from these, no Intl; decimalSeparator is the decimal point only
-            compactK: ' k',
-            compactM: ' M',
+            compactK: '\u00a0k',
+            compactM: '\u00a0M',
             decimalSeparator: ',',
-            durationUnderMinute: '<1 min',
-            durationMinute: ' min',
-            durationHour: ' h'
+            durationUnderMinute: '<1\u00a0min',
+            durationMinute: 'm',
+            durationHour: 'h'
         };
         STR_LIVE = 'Live';
         STR_CLIPS = 'Clips';
@@ -10441,6 +10435,28 @@
             currentHeight * 0.5 +
             'px;}';
 
+        // Keep the detail band, counter and Settings list clear of the footer when the user raises global font size.
+        // Prefix with body so these rules outrank the static stylesheet (vh_class sits before the main <style>).
+        if (offset > 0) {
+            var detailTop = Math.max(69, 80 - offset * 1.7);
+            var detailGridH = Math.max(45, 56 - offset * 1.7);
+            var counterBottom = 9.5 + offset * 0.45;
+            var settingsH = Math.max(65, 73.5 - offset * 0.9);
+            cssClass +=
+                'body .navigation-details{top:' +
+                detailTop.toFixed(2) +
+                '%;}' +
+                'body .navigation-live.navigation-detail #screens_holder{height:' +
+                detailGridH.toFixed(2) +
+                '%;}' +
+                'body .navigation-enabled #dialog_counter{bottom:' +
+                counterBottom.toFixed(2) +
+                '%;}' +
+                'body .navigation-settings #screens_holder{height:' +
+                settingsH.toFixed(2) +
+                '%;}';
+        }
+
         Main_innerHTML('vh_class', cssClass);
     }
 
@@ -11867,6 +11883,8 @@
         Main_textContent('add_user_step2', STR_ADD_USER_STEP_CODE);
         //An 8 letter code reads as two groups of four
         Main_textContent('add_user_code', code.length === 8 ? code.substr(0, 4) + ' ' + code.substr(4) : code);
+        Main_RemoveClass('add_user_list', 'hide');
+        Main_RemoveClass('add_user_code', 'hide');
         Main_textContent('add_user_text_counter', AddUser_CodeRenewed ? STR_ADD_USER_NEW_CODE : STR_ADD_USER_WAITING);
         AddUser_CodeRenewed = false;
 
@@ -11900,6 +11918,8 @@
             Main_textContent('add_user_step1', '');
             Main_textContent('add_user_step2', '');
             Main_textContent('add_user_code', '');
+            Main_AddClass('add_user_list', 'hide');
+            Main_AddClass('add_user_code', 'hide');
             Main_AddClass('add_user_qr', 'hide');
             Main_ShowElement('add_user_text_holder');
         }
@@ -22459,7 +22479,7 @@
                 STR_BR +
                 STR_CONTACT +
                 phone_warning +
-                STR_DIV_TITLE +
+                '<div class="about_close">' +
                 STR_CLOSE_THIS +
                 '</div>'
         );
@@ -41946,7 +41966,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
                 (signal ? signal : '') +
                 (PlayVod_isOn
                     ? Settings_value.vod_seek_min.values[pos] + STR_BR + (PlayVod_jumpStepsIncreaseLock ? STR_LOCKED : STR_UP_LOCKED)
-                    : '1' + STR_SECONDS)
+                    : '1' + STR_SECOND)
         );
 
         PlayVod_last_multiplier = signal;
@@ -47110,7 +47130,7 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             image +
             '" onerror="this.onerror=null;this.src=\'' +
             ScreenObj[key].img_404 +
-            '\';" ></div><div class="stream_thumbnail_live_text_holder"><div class="stream_text_holder"><div style="line-height: 1.6ch;"><div id="' +
+            '\';" ></div><div class="stream_thumbnail_live_text_holder"><div class="stream_text_holder"><div class="stream_info_live_row" style="line-height: 1.6ch;"><div id="' +
             idArray[2] +
             id +
             '" class="stream_info_live_name" style="width:' +
@@ -48159,8 +48179,10 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
 
         ScreenObj[key].addFocus(forceScroll, key);
 
-        if (key === Main_values.Main_Go && !Settings_isVisible())
-            Main_CounterDialog(ScreenObj[key].posX, ScreenObj[key].posY, ScreenObj[key].ColumnsCount, ScreenObj[key].itemsCount);
+        if (key === Main_values.Main_Go && !Settings_isVisible()) {
+            if (ScreenObj[key].emptyContent) Main_CounterDialogRst();
+            else Main_CounterDialog(ScreenObj[key].posX, ScreenObj[key].posY, ScreenObj[key].ColumnsCount, ScreenObj[key].itemsCount);
+        }
     }
 
     var Screens_UpdateSinceId;
@@ -59672,10 +59694,11 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             'G',
             SettingsColor_ColorsObj[SettingsColor_ColorsObjG].pos[0]
         );
-        DivContent +=
-            SettingsColor_DivColorText('color_options' + SettingsColor_ColorsObjB, 'B', SettingsColor_ColorsObj[SettingsColor_ColorsObjB].pos[0]) +
-            STR_BR +
-            STR_BR;
+        DivContent += SettingsColor_DivColorText(
+            'color_options' + SettingsColor_ColorsObjB,
+            'B',
+            SettingsColor_ColorsObj[SettingsColor_ColorsObjB].pos[0]
+        );
 
         Main_innerHTML('dialog_color_options', DivContent);
 
@@ -59782,13 +59805,13 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
                 STR_SPACE_HTML +
                 '<i class="icon-circle live_icon strokedeline" style="color: #' +
                 Main_ColorIndicatorHosting +
-                ';">' +
+                ';"></i>' +
                 STR_SPACE_HTML +
-                '</i><i class="icon-circle live_icon strokedeline" style="color: #' +
+                '<i class="icon-circle live_icon strokedeline" style="color: #' +
                 Main_ColorIndicatorVod +
                 ';"></i>' +
                 STR_SPACE_HTML +
-                '</i><i class="icon-refresh live_icon strokedeline" style="color: #FFFFFF;"></i>' +
+                '<i class="icon-refresh live_icon"></i>' +
                 STR_SPACE_HTML +
                 text
         );
@@ -59813,18 +59836,10 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         return rgba;
     }
 
-    function SettingsColor_SetAnimationStyleRestore() {
-        SettingsColor_DefaultColorsPos = Main_getItemInt('SettingsColor_ColorsObj' + SettingsColor_ColorsObjStyles, 0);
-
-        //Workaround to fix color as default changed to black that was pos 2 now 0
-        if (!Main_getItemInt('SettingsColor_DefaultColorsPos_check', 0) && SettingsColor_DefaultColorsPos === 2) {
-            SettingsColor_DefaultColorsPos = 0;
-            Main_setItem('SettingsColor_ColorsObj' + SettingsColor_ColorsObjStyles, SettingsColor_DefaultColorsPos);
-            Main_setItem('SettingsColor_DefaultColorsPos_check', 1);
+    function SettingsColor_RestoreCustomColors() {
+        if (!SettingsColor_InitialColors.length) {
+            SettingsColor_InitialColors = SettingsColor_ColorExtrackRGB(SettingsColor_DefaultColors[0]);
         }
-
-        SettingsColor_InitialColors = SettingsColor_ColorExtrackRGB(SettingsColor_DefaultColors[0]);
-        //Restore custom color
         var rgba = [],
             i = SettingsColor_ColorsObjR,
             len = SettingsColor_ColorsObjB + 1;
@@ -59838,11 +59853,56 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
         for (i; i < len; i++) {
             SettingsColor_DefaultColors[1][i] = 'rgba(' + rgba[0][i] + ', ' + rgba[1][i] + ', ' + rgba[2][i] + ', 1)';
         }
+    }
 
+    function SettingsColor_SetAnimationStyleRestore() {
+        SettingsColor_DefaultColorsPos = Main_getItemInt('SettingsColor_ColorsObj' + SettingsColor_ColorsObjStyles, 0);
+
+        //Workaround to fix color as default changed to black that was pos 2 now 0
+        if (!Main_getItemInt('SettingsColor_DefaultColorsPos_check', 0) && SettingsColor_DefaultColorsPos === 2) {
+            SettingsColor_DefaultColorsPos = 0;
+            Main_setItem('SettingsColor_ColorsObj' + SettingsColor_ColorsObjStyles, SettingsColor_DefaultColorsPos);
+            Main_setItem('SettingsColor_DefaultColorsPos_check', 1);
+        }
+
+        SettingsColor_RestoreCustomColors();
         SettingsColor_SetAnimationStyle(SettingsColor_DefaultColorsPos);
     }
 
+    function SettingsColor_ParseRgb(rgba) {
+        var m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(String(rgba || ''));
+        return m ? [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10)] : [21, 18, 28];
+    }
+
+    function SettingsColor_BlendRgba(baseRgba, targetRgba, ratio) {
+        var a = SettingsColor_ParseRgb(baseRgba),
+            b = SettingsColor_ParseRgb(targetRgba);
+        return (
+            'rgba(' +
+            Math.round(a[0] + (b[0] - a[0]) * ratio) +
+            ',' +
+            Math.round(a[1] + (b[1] - a[1]) * ratio) +
+            ',' +
+            Math.round(a[2] + (b[2] - a[2]) * ratio) +
+            ',1)'
+        );
+    }
+
+    function SettingsColor_IsLight(rgba) {
+        var c = SettingsColor_ParseRgb(rgba);
+        return c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114 > 140;
+    }
+
     function SettingsColor_SetAnimationStyle(pos) {
+        //Settings_SetDefaults can call Settings_SetAnimations before SettingsColor_SetAnimationStyleRestore
+        //populates the Custom slot (pos === 1); restore custom colors lazily and guard invalid indices.
+        if (pos === 1 && (!SettingsColor_DefaultColors[1] || SettingsColor_DefaultColors[1].length < SettingsColor_DefaultColors_Len)) {
+            SettingsColor_RestoreCustomColors();
+        }
+        if (!SettingsColor_DefaultColors[pos] || SettingsColor_DefaultColors[pos].length < SettingsColor_DefaultColors_Len) {
+            pos = 0;
+        }
+
         var animate = Settings_Obj_default('app_animations'),
             background = SettingsColor_DefaultColors[pos][0],
             TextColor = SettingsColor_DefaultColors[pos][1],
@@ -59855,7 +59915,11 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             focusShadow = '0 0 0 0.05em ' + glow + ',0 0 0.7em 0.1em ' + glow + ',0 0.35em 1em rgba(0,0,0,0.5)',
             surface = pos === 0 ? '#1e1b25' : background,
             focusColor = pos === 0 ? '#bca0ff' : border === background ? TextColor : border,
-            focusSurface = pos === 0 ? '#30253f' : background,
+            //On light and custom palettes, tint Focus Fill 10% toward the text color so focused rows,
+            //cards and buttons visibly separate from their resting surface as well as wearing the outline
+            focusSurface = pos === 0 ? '#30253f' : SettingsColor_BlendRgba(background, TextColor, 0.1),
+            isLight = pos !== 0 && SettingsColor_IsLight(background),
+            alertRed = isLight ? '#c62828' : '#ff4d4d',
             //Secondary text and drawer fades track the saved palette so light styles stay readable;
             //the dark default keeps its hardcoded literals
             textSoft = pos === 0 ? '#c1b8cd' : TextColor.replace(SettingsColor_AlphaOne, ', 0.72)'),
@@ -59965,32 +60029,60 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
             //the static rules they mirror (focus_class_holder is written before the main stylesheet).
             var divider = TextColor.replace(SettingsColor_AlphaOne, ', 0.15)');
             cssClass +=
-                'body #dialog_about .about_dialogs,body #dialog_controls .about_dialogs,body #dialog_controls_player .about_dialogs,' +
-                'body #welcome_dialog .about_dialogs,body .navigation-enabled #dialog_thumb_opt .dialog_period,body .navigation-enabled .dialog_exit,' +
-                'body .navigation-enabled #dialog_hist_setting .dialog_period,' +
-                'body .navigation-settings #dialog_settings .about_dialogs,body .navigation-enabled #dialog_warning_text{background-color:' +
+                'body .about_dialogs,body .dialog_period,body .dialog_exit,body #dialog_phone_chat .phone_chat_card,' +
+                'body .navigation-enabled #dialog_warning_text{background-color:' +
                 surface +
-                ';color:' +
+                ' !important;color:' +
                 TextColor +
-                ';}' +
+                ';border-color:' +
+                divider +
+                ' !important;border-image:none !important;}' +
                 'body #dialog_controls_text,body #dialog_controls_player_text,body #dialog_about_text .about_text_title,' +
                 'body #welcome_dialog_text .about_text_title,body .navigation-enabled #dialog_opt_text,body .navigation-enabled #dialog_hist_text,' +
-                'body .navigation-settings .settings_dialog_title::first-line{color:' +
+                'body .navigation-settings .settings_dialog_title::first-line,body .settings_dialog_title::first-line,' +
+                'body .navigation-settings .settings_main,body #dialog_settings_text,body #dialog_codecs_text,body #chat_options_text,' +
+                'body #backup_dialog_text,body #dialog_accessibility_text,' +
+                'body .navigation-settings .settings_name,body #dialog_settings .settings_name,body #chat_options .settings_name,' +
+                'body #dialog_codecs .settings_name,body .settings_name,' +
+                'body .navigation-settings .settings_value,body #dialog_settings .settings_value,body #chat_options .settings_value,' +
+                'body #dialog_codecs .settings_value,body #dialog_OffSet_val,body .settings_value,' +
+                'body .navigation-enabled .hist_name,body .navigation-enabled .hist_value,' +
+                'body #dialog_color .cavas_text,body #dialog_color .cavas_text_shadows,body #dialog_color .settings_name,' +
+                'body #dialog_color .settings_value,body #main_dialog_exit_text,body #main_dialog_remove,body #main_dialog_user_text,' +
+                'body #restore_dialog_text,body #dialog_period_text,body #dialog_OffSet_text,body #chat_choose_dialog_text,body #update_dialog_text{color:' +
+                TextColor +
+                ';text-shadow:none;}' +
+                'body .left{border-right-color:' +
+                TextColor +
+                ';}body .right{border-left-color:' +
                 TextColor +
                 ';}' +
-                'body #dialog_about_text,body #welcome_dialog_text,body .navigation-filter,body .navigation-enabled #dialog_opt_text_end,' +
+                'body .navigation-rail.navigation-expanded{border-right-color:' +
+                divider +
+                ';}' +
+                'body .navigation-enabled #dialog_counter .counter_class{color:' +
+                textSoft +
+                ';text-shadow:none;}' +
+                'body #dialog_about_text,body #welcome_dialog_text,body .about_close,body #dialog_color #dialog_color_text,body .navigation-filter,body .navigation-enabled #dialog_opt_text_end,' +
                 'body .navigation-enabled #dialog_hist_text_end,body .remote_section_title,body .remote_keys,body .remote_close,' +
                 'body .navigation-settings .settings_dialog_title,body .navigation-settings #dialog_setting_close_text,body .add_user_status,' +
-                'body .navigation-settings #settings_main .settings_section,body .navigation-settings .settings_div_focus .settings_summary{color:' +
+                'body .navigation-settings #settings_main .settings_section,body .navigation-settings .settings_div_focus .settings_summary,' +
+                'body .settings_summary,body #update_dialog_exit,body .phone_chat_url,body .phone_chat_note,body .exit_text{color:' +
                 textSoft +
                 ';}' +
+                'body .phone_chat_channel{color:' +
+                focusColor +
+                ';}' +
+                'body #dialog_about_text [style*="color: #ff4d4d"],body #dialog_about_text [style*="color: rgb(255, 77, 77)"]{color:' +
+                alertRed +
+                ' !important;}' +
                 //About's addresses carry LINK_COLOR inline (near-white); on a palette they take its text color
                 'body #dialog_about_text a,body #dialog_about_text [style*="color: ' +
                 LINK_COLOR +
                 '"]{color:' +
                 TextColor +
                 ' !important;}' +
-                'body .remote_row,body #dialog_about_text .about_upstream{border-color:' +
+                'body .remote_row,body #dialog_about_text .about_upstream,body .cavas_holder,body .navigation-settings #dialog_settings .settings_scroll_container{border-color:' +
                 divider +
                 ';}' +
                 'body .add_user_code{background:' +
@@ -60003,15 +60095,53 @@ https://video-weaver.sao03.hls.ttvnw.net/v1/playlist/C.m3u8 09:36:20.90
                 'body #navigation-tabs .navigation-button,body .navigation-details p,body .navigation-footer{color:' +
                 textSoft +
                 ';}' +
-                'body .navigation-onboarding .navigation-button{background:' +
+                'body .navigation-onboarding .navigation-button,body .navigation-enabled .button_dialog,body #update_dialog .button_dialog,' +
+                'body #chat_choose .button_dialog,body .button_dialog,body .phone_chat_close{background-color:' +
                 background +
                 ';border-color:' +
                 divider +
                 ';color:' +
                 TextColor +
                 ';}' +
-                'body .navigation-onboarding .navigation-button.navigation-focused{background:' +
+                'body .navigation-onboarding .navigation-button.navigation-focused,body .navigation-enabled .button_dialog.button_dialog_focused,' +
+                'body #update_dialog .button_dialog.button_dialog_focused,body #chat_choose .button_dialog.button_dialog_focused,' +
+                'body .phone_chat_close.button_dialog_focused,body .button_dialog.button_dialog_focused,body .button_dialog:hover{background-color:' +
                 focusSurface +
+                ';outline-color:' +
+                focusColor +
+                ';color:' +
+                TextColor +
+                ';}' +
+                //Search field and type buttons follow the saved palette too (separate placeholder rules for Chromium < 57)
+                'body #search_scroll .input_class{background-color:' +
+                background +
+                ';color:' +
+                TextColor +
+                ';border-color:' +
+                divider +
+                ';box-shadow:none;caret-color:' +
+                focusColor +
+                ';}' +
+                'body #search_scroll .input_class::-webkit-input-placeholder{color:' +
+                textSoft +
+                ';}' +
+                'body #search_scroll .input_class::placeholder{color:' +
+                textSoft +
+                ';}' +
+                'body #search_scroll .input_class:focus,body #search_scroll .input_class.input_class_focus{outline-color:' +
+                focusColor +
+                ';border-color:' +
+                focusColor +
+                ';}' +
+                'body #search_button_holder .button_search{color:' +
+                TextColor +
+                ';}' +
+                'body #search_button_holder .button_search.button_search_focused{background-color:' +
+                focusSurface +
+                ';outline-color:' +
+                focusColor +
+                ';color:' +
+                TextColor +
                 ';}' +
                 //Focused rows in every list dialog (card Options, history, Settings dialogs, chat options)
                 //take the palette's focus fill and outline, not the dark default's #30253f

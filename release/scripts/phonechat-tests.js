@@ -1070,6 +1070,8 @@ function makeDom() {
         'pc-account-button': true,
         'pc-banner': true,
         'pc-banner-action': true,
+        'pc-chat-tabs': true,
+        'pc-chat-empty': true,
         'pc-jump-latest': true,
         'pc-picker': true,
         'pc-emote-button': true,
@@ -2886,6 +2888,125 @@ asyncSections.push(async () => {
     });
     await flushAsync();
     eq(legacy.ids.has('pc-app'), false, 'no visualViewport: the app element is left to the stylesheet');
+});
+
+asyncSections.push(async () => {
+    /* ---------- 7q. polish state transitions: chat tabs visibility & emote picker jump-latest restore ---------- */
+
+    //1. No-channel web boot keeps chat filter tabs hidden (even if DOM didn't start hidden)
+    const noChan = loadAppSandbox(sandbox => {
+        sandbox.__configOverrides = {clientId: 'test_client_id'};
+        sandbox.__fetchRouter = fullSuccessRouter;
+        sandbox.location.search = '';
+    });
+    await flushAsync();
+    eq(noChan.ids.get('pc-chat-tabs').hidden, true, 'no-channel boot: chat filter tabs stay hidden');
+
+    //2. LAN waiting state keeps tabs hidden on null poll, reveals once TV reports a channel
+    const lan = loadAppSandbox(sandbox => {
+        sandbox.__configOverrides = {clientId: 'test_client_id'};
+        sandbox.location = {origin: 'http://192.168.1.42:8978', pathname: '/chat/', hash: '#pair=' + 'a'.repeat(64), search: ''};
+        sandbox.__fetchRouter = url => (url === '/chat/state' ? jsonResponse(200, {channel: null}) : fullSuccessRouter(url));
+    });
+    await flushAsync();
+    eq(lan.ids.get('pc-chat-tabs').hidden, true, 'LAN waiting for TV: chat filter tabs stay hidden');
+
+    const lanWithChan = loadAppSandbox(sandbox => {
+        sandbox.__configOverrides = {clientId: 'test_client_id'};
+        sandbox.location = {origin: 'http://192.168.1.42:8978', pathname: '/chat/', hash: '#pair=' + 'b'.repeat(64), search: ''};
+        sandbox.__fetchRouter = url => (url === '/chat/state' ? jsonResponse(200, {channel: 'twitchdev'}) : fullSuccessRouter(url));
+    });
+    await flushAsync();
+    eq(lanWithChan.ids.get('pc-chat-tabs').hidden, false, 'LAN channel active: chat filter tabs appear');
+
+    //3. OAuth callback with recovered channel shows tabs; OAuth callback without channel keeps tabs hidden
+    const deniedWithChan = loadAppSandbox(sandbox => {
+        sandbox.__configOverrides = {clientId: 'test_client_id'};
+        sandbox.__fetchRouter = fullSuccessRouter;
+        sandbox.location.search = '?error=access_denied&state=state_chan';
+        sandbox.sessionStorage.setItem(
+            'sptv_phone_chat_pending',
+            JSON.stringify({
+                state: 'state_chan',
+                channel: 'twitchdev',
+                redirect: 'https://yofardev.github.io/SmarterPurpleTV/release/phonechat.html',
+                created: Date.now()
+            })
+        );
+    });
+    await flushAsync();
+    eq(deniedWithChan.ids.get('pc-chat-tabs').hidden, false, 'OAuth denied with recovered channel: chat filter tabs remain available');
+
+    const failedNoChan = loadAppSandbox(sandbox => {
+        sandbox.__configOverrides = {clientId: 'test_client_id'};
+        sandbox.__fetchRouter = fullSuccessRouter;
+        sandbox.location.search = '?error=access_denied&state=missing_state';
+    });
+    await flushAsync();
+    eq(failedNoChan.ids.get('pc-chat-tabs').hidden, true, 'OAuth error without channel: chat filter tabs stay hidden');
+
+    //4. Emote picker hides Jump to latest while open and restores it on close when scrolled up with unread rows
+    const app = loadAppSandbox(sandbox => {
+        sandbox.__configOverrides = {clientId: 'test_client_id'};
+        sandbox.__fetchRouter = fullSuccessRouter;
+        sandbox.location.search = '?channel=twitchdev';
+        sandbox.sessionStorage.setItem(
+            'sptv_phone_chat_session',
+            JSON.stringify({
+                token: 'tok123',
+                userId: 'u1',
+                login: 'myuser',
+                displayName: 'MyUser',
+                scopes: ['chat:read', 'chat:edit', 'user:read:emotes']
+            })
+        );
+    });
+    await flushAsync();
+    const ids = app.ids;
+    const socket = app.ws[0];
+    socket.readyState = 1;
+    socket.onopen();
+    socket.onmessage({data: ':tmi.twitch.tv 001 myuser :Welcome, GLHF!\r\n'});
+    socket.onmessage({data: ':myuser!myuser@myuser.tmi.twitch.tv JOIN #twitchdev\r\n'});
+
+    const box = ids.get('pc-messages');
+    const fireScroll = () => box.listeners.scroll.forEach(fn => fn());
+    const clickEl = id => ids.get(id).listeners.click.forEach(fn => fn({target: ids.get(id), preventDefault() {}}));
+    //Scroll up away from the bottom
+    box.scrollHeight = 1000;
+    box.clientHeight = 400;
+    box.scrollTop = 100;
+    fireScroll();
+    //Incoming message while picker is closed shows Jump to latest
+    socket.onmessage({
+        data: '@id=m1;user-id=101;display-name=Alice :alice!alice@alice.tmi.twitch.tv PRIVMSG #twitchdev :before picker\r\n'
+    });
+    app.fireTimers(16);
+    eq(ids.get('pc-jump-latest').hidden, false, 'scrolled up + unread: Jump to latest is visible');
+    //Opening picker hides Jump to latest
+    clickEl('pc-emote-button');
+    eq(ids.get('pc-picker').hidden, false, 'emote button opens picker');
+    eq(ids.get('pc-jump-latest').hidden, true, 'open picker hides Jump to latest');
+    //Closing picker restores Jump to latest because unread rows remain below
+    clickEl('pc-picker-close');
+    eq(ids.get('pc-picker').hidden, true, 'close button hides picker');
+    eq(ids.get('pc-jump-latest').hidden, false, 'closing picker restores Jump to latest when scrolled up with unread rows');
+    //Jump to latest clears unread; opening picker then receiving a message while open restores it on close
+    clickEl('pc-jump-latest');
+    eq(ids.get('pc-jump-latest').hidden, true, 'Jump to latest clears unread state');
+    box.scrollTop = 100;
+    fireScroll();
+    clickEl('pc-emote-button');
+    socket.onmessage({
+        data: '@id=m2;user-id=102;display-name=Bob :bob!bob@bob.tmi.twitch.tv PRIVMSG #twitchdev :during picker\r\n'
+    });
+    app.fireTimers(16);
+    eq(ids.get('pc-jump-latest').hidden, true, 'message arriving while picker is open keeps Jump to latest hidden');
+    clickEl('pc-picker-close');
+    eq(ids.get('pc-jump-latest').hidden, false, 'closing picker shows Jump to latest for message received while picker was open');
+    //Disconnect clears unread so closing picker never flashes Jump to latest
+    clickEl('pc-account-button');
+    eq(ids.get('pc-jump-latest').hidden, true, 'disconnect keeps Jump to latest hidden');
 });
 
 (async () => {

@@ -1033,10 +1033,10 @@ function fr_FRLang() {
         error: 'Impossible de charger les chaînes. Vérifiez votre connexion et réessayez.',
         //Compact live-card units: Main_formatLiveDuration/Main_formatCompactViewers build the
         //card metadata line from these, no Intl; decimalSeparator is the decimal point only
-        compactK: ' k',
-        compactM: ' M',
+        compactK: '\u00a0k',
+        compactM: '\u00a0M',
         decimalSeparator: ',',
-        durationUnderMinute: '<1 min',
+        durationUnderMinute: '<1\u00a0min',
         durationMinute: 'm',
         durationHour: 'h'
     };
