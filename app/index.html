@@ -1323,9 +1323,10 @@
                 display: flex;
                 justify-content: space-evenly;
             }
-            /* Dialog buttons (exit, yes/no) read as buttons at rest, not just when focused: Panel
+            /* Dialog buttons (exit, yes/no, update) read as buttons at rest, not just when focused: Panel
              * Charcoal with the Edge hairline, the focus treatment adds outline + Focus Fill */
-            .navigation-enabled .button_dialog {
+            .navigation-enabled .button_dialog,
+            #update_dialog .button_dialog {
                 width: auto;
                 min-width: 22%;
                 padding: 0 0.7em;
@@ -1336,16 +1337,24 @@
                 border: 0.09em solid #2b2438;
                 border-radius: 0.25em;
             }
-            .navigation-enabled .button_dialog.button_dialog_focused {
+            .navigation-enabled .button_dialog.button_dialog_focused,
+            #update_dialog .button_dialog.button_dialog_focused {
                 background-color: #30253f;
             }
-            /* The exit / yes-no panel: the elevated surface, without the legacy violet edge gradients
+            /* The exit / yes-no / update panel: the elevated surface, without the legacy violet edge gradients
              * (violet is for focus, progress and active state only) */
-            .navigation-enabled .dialog_exit {
-                padding: 0.4em 0 1em;
+            .navigation-enabled .dialog_exit,
+            #update_dialog .dialog_exit {
+                padding: 0.6em 1.2em 1.1em;
+                box-sizing: border-box;
                 background-color: #1e1b25;
                 border: none;
                 border-image: none;
+            }
+            #update_dialog_exit {
+                margin-top: 1.1em !important;
+                font-size: 95%;
+                color: #c1b8cd;
             }
             /* The chosen type keeps the selected-tab pill while focus is in the field */
             #search_button_holder .button_search_selected {
@@ -2389,6 +2398,7 @@
                 font-size: 65%;
                 margin-left: 0.4em;
                 margin-right: 0.4em;
+                text-shadow: none;
             }
             .navigation-settings .settings_name {
                 width: 66.5%;
@@ -3356,7 +3366,17 @@
             .navigation-rail.navigation-expanded {
                 width: 22%; /* 25% hid thumbnail width the grid can use; longest labels still fit one line */
                 background: #1e1b25; /* explicit in both states: the rail is never transparent */
+                border-right: 0.09em solid #2b2438;
                 box-shadow: 0.6em 0 1.5em rgba(0, 0, 0, 0.35);
+            }
+            /* Keep the footer hint readable when the rail expands over the left edge, and dim the
+             * background header/toolbar so the open rail clearly owns focus. */
+            .navigation-rail.navigation-expanded ~ .navigation-footer {
+                left: 26.5%;
+            }
+            .navigation-rail.navigation-expanded ~ .navigation-header,
+            .navigation-rail.navigation-expanded ~ .navigation-toolbar {
+                opacity: 0.38;
             }
             .navigation-brand {
                 height: 5vh;
@@ -3379,6 +3399,7 @@
                 display: inline;
             }
             .navigation-rail .navigation-button {
+                position: relative;
                 display: block;
                 width: 100%;
                 height: 7.2vh;
@@ -3401,11 +3422,19 @@
                 color: #c6afff;
                 text-decoration: underline;
                 text-underline-offset: 0.35em;
-                /* Collapse-surviving position marker: the underline rides the label span, which is
-                 * display:none while the rail is collapsed, so position read as color alone. The
-                 * inset edge bar uses currentColor (the themed focus color, see SettingsColor) and
-                 * is shadow-only — no geometry change. */
-                box-shadow: inset 0.15em 0 0 currentColor;
+            }
+            /* Collapse-surviving position marker: a straight vertical accent pill on the left edge
+             * (never curved around the button's border-radius) using currentColor so it follows every
+             * theme and changes zero layout geometry. */
+            .navigation-rail .navigation-button[aria-current='page']::before {
+                content: '';
+                position: absolute;
+                left: 0;
+                top: 22%;
+                bottom: 22%;
+                width: 0.16em;
+                border-radius: 0.1em;
+                background: currentColor;
             }
             .navigation-utilities {
                 display: none;
@@ -3537,16 +3566,29 @@
                 margin-left: 0.75em;
                 padding-left: 0.75em;
                 border-left: 1px solid #494151;
+                border-top-left-radius: 0;
+                border-bottom-left-radius: 0;
                 font-size: 93%; /* ~24px at 1080p */
+            }
+            #navigation-refresh.navigation-focused {
+                border-radius: 0.35em;
+            }
+            #navigation-tabs:empty + #navigation-refresh,
+            #navigation-tabs.hide + #navigation-refresh {
+                margin-left: 0;
+                padding-left: 0.7em;
+                border-left-color: transparent;
+                border-radius: 0.35em;
             }
             .navigation-details {
                 position: absolute;
                 left: 9.2%;
                 right: 5%;
                 top: 80%;
-                bottom: 8.6%; /* box ends just above the footer (footer top ~92%), which sits on the 5% safe margin; band content needs ~120px */
+                bottom: 8.8%; /* box ends cleanly above the footer (footer top ~92%), which sits on the 5% safe margin */
                 border-top: 1px solid #494151;
-                padding-top: 0.9vh;
+                padding-top: 0.55vh;
+                line-height: 1.25;
             }
             .navigation-details > div {
                 width: 75%;
@@ -3698,17 +3740,23 @@
                 bottom: 9.5%;
                 right: 5%;
             }
+            .navigation-enabled #dialog_counter > div {
+                background: none !important;
+            }
             .navigation-enabled #dialog_counter .counter_class {
                 font-size: 83%; /* 24px at 1080p */
+                color: #b4a9cf;
+                text-shadow: none;
             }
             /* The signed-out onboarding panel has no grid to count */
             .navigation-onboarding-open #dialog_counter {
                 display: none;
             }
-            /* Settings has no tabs row under the heading, start the list right below the account line */
+            /* Settings has no tabs row under the heading, start the list right below the account line
+             * and keep a clean gap above the footer hint (including the bottom row's focus outline). */
             .navigation-settings #screens_holder {
                 top: 16%;
-                height: 76%;
+                height: 73.5%;
             }
             /* Same elevated surface as the rail and player drawers. Class-only selector, like .navigation-rail,
              * so the theme rule in SettingsColor.js (.navigation-settings #settings_holder) outranks it. */

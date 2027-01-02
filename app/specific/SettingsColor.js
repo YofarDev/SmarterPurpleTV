@@ -420,6 +420,30 @@ function SettingsColor_SetAnimationStyleRestore() {
     SettingsColor_SetAnimationStyle(SettingsColor_DefaultColorsPos);
 }
 
+function SettingsColor_ParseRgb(rgba) {
+    var m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(String(rgba || ''));
+    return m ? [parseInt(m[1], 10), parseInt(m[2], 10), parseInt(m[3], 10)] : [21, 18, 28];
+}
+
+function SettingsColor_BlendRgba(baseRgba, targetRgba, ratio) {
+    var a = SettingsColor_ParseRgb(baseRgba),
+        b = SettingsColor_ParseRgb(targetRgba);
+    return (
+        'rgba(' +
+        Math.round(a[0] + (b[0] - a[0]) * ratio) +
+        ',' +
+        Math.round(a[1] + (b[1] - a[1]) * ratio) +
+        ',' +
+        Math.round(a[2] + (b[2] - a[2]) * ratio) +
+        ',1)'
+    );
+}
+
+function SettingsColor_IsLight(rgba) {
+    var c = SettingsColor_ParseRgb(rgba);
+    return c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114 > 140;
+}
+
 function SettingsColor_SetAnimationStyle(pos) {
     var animate = Settings_Obj_default('app_animations'),
         background = SettingsColor_DefaultColors[pos][0],
@@ -433,7 +457,11 @@ function SettingsColor_SetAnimationStyle(pos) {
         focusShadow = '0 0 0 0.05em ' + glow + ',0 0 0.7em 0.1em ' + glow + ',0 0.35em 1em rgba(0,0,0,0.5)',
         surface = pos === 0 ? '#1e1b25' : background,
         focusColor = pos === 0 ? '#bca0ff' : border === background ? TextColor : border,
-        focusSurface = pos === 0 ? '#30253f' : background,
+        //On light and custom palettes, tint Focus Fill 10% toward the text color so focused rows,
+        //cards and buttons visibly separate from their resting surface as well as wearing the outline
+        focusSurface = pos === 0 ? '#30253f' : SettingsColor_BlendRgba(background, TextColor, 0.1),
+        isLight = pos !== 0 && SettingsColor_IsLight(background),
+        alertRed = isLight ? '#c62828' : '#ff4d4d',
         //Secondary text and drawer fades track the saved palette so light styles stay readable;
         //the dark default keeps its hardcoded literals
         textSoft = pos === 0 ? '#c1b8cd' : TextColor.replace(SettingsColor_AlphaOne, ', 0.72)'),
@@ -545,30 +573,56 @@ function SettingsColor_SetAnimationStyle(pos) {
         cssClass +=
             'body #dialog_about .about_dialogs,body #dialog_controls .about_dialogs,body #dialog_controls_player .about_dialogs,' +
             'body #welcome_dialog .about_dialogs,body .navigation-enabled #dialog_thumb_opt .dialog_period,body .navigation-enabled .dialog_exit,' +
-            'body .navigation-enabled #dialog_hist_setting .dialog_period,'+
-            'body .navigation-settings #dialog_settings .about_dialogs,body .navigation-enabled #dialog_warning_text{background-color:' +
+            'body #update_dialog .dialog_exit,body #dialog_phone_chat .phone_chat_card,body #dialog_color .color_options,' +
+            'body .navigation-enabled #dialog_hist_setting .dialog_period,' +
+            'body #dialog_settings .about_dialogs,body .navigation-enabled #dialog_warning_text{background-color:' +
             surface +
             ';color:' +
             TextColor +
+            ';border-color:' +
+            divider +
             ';}' +
             'body #dialog_controls_text,body #dialog_controls_player_text,body #dialog_about_text .about_text_title,' +
             'body #welcome_dialog_text .about_text_title,body .navigation-enabled #dialog_opt_text,body .navigation-enabled #dialog_hist_text,' +
-            'body .navigation-settings .settings_dialog_title::first-line{color:' +
+            'body .settings_dialog_title::first-line,body .navigation-settings .settings_main,' +
+            'body #dialog_settings_text,body .navigation-settings .settings_name,body #dialog_settings .settings_name,' +
+            'body .navigation-settings .settings_value,body #dialog_settings .settings_value,body .navigation-enabled .hist_name,body .navigation-enabled .hist_value,' +
+            'body #dialog_color .cavas_text,body #dialog_color .cavas_text_shadows,body #dialog_color .settings_name,' +
+            'body #dialog_color .settings_value,body #main_dialog_exit_text,body #main_dialog_remove,body #main_dialog_user_text,' +
+            'body #dialog_period_text,body #update_dialog_text{color:' +
+            TextColor +
+            ';text-shadow:none;}' +
+            'body .left{border-right-color:' +
+            TextColor +
+            ';}body .right{border-left-color:' +
             TextColor +
             ';}' +
+            'body .navigation-rail.navigation-expanded{border-right-color:' +
+            divider +
+            ';}' +
+            'body .navigation-enabled #dialog_counter .counter_class{color:' +
+            textSoft +
+            ';text-shadow:none;}' +
             'body #dialog_about_text,body #welcome_dialog_text,body .navigation-filter,body .navigation-enabled #dialog_opt_text_end,' +
             'body .navigation-enabled #dialog_hist_text_end,body .remote_section_title,body .remote_keys,body .remote_close,' +
             'body .navigation-settings .settings_dialog_title,body .navigation-settings #dialog_setting_close_text,body .add_user_status,' +
-            'body .navigation-settings #settings_main .settings_section,body .navigation-settings .settings_div_focus .settings_summary{color:' +
+            'body .navigation-settings #settings_main .settings_section,body .navigation-settings .settings_div_focus .settings_summary,' +
+            'body .settings_summary,body #update_dialog_exit,body .phone_chat_url,body .phone_chat_note,body .exit_text{color:' +
             textSoft +
             ';}' +
+            'body .phone_chat_channel{color:' +
+            focusColor +
+            ';}' +
+            'body #dialog_about_text [style*="color: #ff4d4d"],body #dialog_about_text [style*="color: rgb(255, 77, 77)"]{color:' +
+            alertRed +
+            ' !important;}' +
             //About's addresses carry LINK_COLOR inline (near-white); on a palette they take its text color
             'body #dialog_about_text a,body #dialog_about_text [style*="color: ' +
             LINK_COLOR +
             '"]{color:' +
             TextColor +
             ' !important;}' +
-            'body .remote_row,body #dialog_about_text .about_upstream{border-color:' +
+            'body .remote_row,body #dialog_about_text .about_upstream,body .cavas_holder{border-color:' +
             divider +
             ';}' +
             'body .add_user_code{background:' +
@@ -581,15 +635,49 @@ function SettingsColor_SetAnimationStyle(pos) {
             'body #navigation-tabs .navigation-button,body .navigation-details p,body .navigation-footer{color:' +
             textSoft +
             ';}' +
-            'body .navigation-onboarding .navigation-button{background:' +
+            'body .navigation-onboarding .navigation-button,body .navigation-enabled .button_dialog,body #update_dialog .button_dialog,' +
+            'body .phone_chat_close{background-color:' +
             background +
             ';border-color:' +
             divider +
             ';color:' +
             TextColor +
             ';}' +
-            'body .navigation-onboarding .navigation-button.navigation-focused{background:' +
+            'body .navigation-onboarding .navigation-button.navigation-focused,body .navigation-enabled .button_dialog.button_dialog_focused,' +
+            'body #update_dialog .button_dialog.button_dialog_focused,body .button_dialog:hover{background-color:' +
             focusSurface +
+            ';outline-color:' +
+            focusColor +
+            ';color:' +
+            TextColor +
+            ';}' +
+            //Search field and type buttons follow the saved palette too
+            'body #search_scroll .input_class{background-color:' +
+            background +
+            ';color:' +
+            TextColor +
+            ';border-color:' +
+            divider +
+            ';box-shadow:none;caret-color:' +
+            focusColor +
+            ';}' +
+            'body #search_scroll .input_class::placeholder,body #search_scroll .input_class::-webkit-input-placeholder{color:' +
+            textSoft +
+            ';}' +
+            'body #search_scroll .input_class:focus,body #search_scroll .input_class.input_class_focus{outline-color:' +
+            focusColor +
+            ';border-color:' +
+            focusColor +
+            ';}' +
+            'body #search_button_holder .button_search{color:' +
+            TextColor +
+            ';}' +
+            'body #search_button_holder .button_search.button_search_focused{background-color:' +
+            focusSurface +
+            ';outline-color:' +
+            focusColor +
+            ';color:' +
+            TextColor +
             ';}' +
             //Focused rows in every list dialog (card Options, history, Settings dialogs, chat options)
             //take the palette's focus fill and outline, not the dark default's #30253f

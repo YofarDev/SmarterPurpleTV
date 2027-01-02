@@ -106,6 +106,28 @@ function calculateFontSize() {
         currentHeight * 0.5 +
         'px;}';
 
+    // Keep the detail band, counter and Settings list clear of the footer when the user raises global font size.
+    // Prefix with body so these rules outrank the static stylesheet (vh_class sits before the main <style>).
+    if (offset > 0) {
+        var detailTop = Math.max(69, 80 - offset * 1.7);
+        var detailGridH = Math.max(45, 56 - offset * 1.7);
+        var counterBottom = 9.5 + offset * 0.45;
+        var settingsH = Math.max(65, 73.5 - offset * 0.9);
+        cssClass +=
+            'body .navigation-details{top:' +
+            detailTop.toFixed(2) +
+            '%;}' +
+            'body .navigation-live.navigation-detail #screens_holder{height:' +
+            detailGridH.toFixed(2) +
+            '%;}' +
+            'body .navigation-enabled #dialog_counter{bottom:' +
+            counterBottom.toFixed(2) +
+            '%;}' +
+            'body .navigation-settings #screens_holder{height:' +
+            settingsH.toFixed(2) +
+            '%;}';
+    }
+
     Main_innerHTML('vh_class', cssClass);
 }
 
