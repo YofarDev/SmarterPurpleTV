@@ -30,7 +30,10 @@ var version = {
             title: 'January 2 2027 (Web 835 / APK 413)',
             changes: [
                 'Fixed: Block ads recognizes more ad formats and ignores expired ad markers that could delay live playback',
-                'Fixed: Block ads gives a recovering stream time to finish checking video qualities and keeps trying other sessions when Twitch refuses one'
+                'Fixed: Block ads gives a recovering stream time to finish checking video qualities and keeps trying other sessions when Twitch refuses one',
+                'Fixed: custom color themes no longer hang at startup when animations are turned off or reduced motion is enabled',
+                'Improved: Light and custom themes across Settings, Search, Color Picker and player dialogs, plus large-text spacing, sidebar footer clearance, single-line live card names, and French/German viewer formatting',
+                'Improved: Phone Chat spacing on wrapped messages, contrast, touch targets, emote picker layout, and tab/Jump to latest visibility'
             ]
         },
         {
