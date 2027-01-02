@@ -1010,7 +1010,7 @@ function Main_showWelcomeDialog(removeEventListener, addEventListener) {
             STR_BR +
             STR_CONTACT +
             phone_warning +
-            STR_DIV_TITLE +
+            '<div class="about_close">' +
             STR_CLOSE_THIS +
             '</div>'
     );

@@ -360,13 +360,19 @@ function SettingsColor_DivColorText(key, title, result) {
 function SettingsColor_DivResultUpdate(div, text) {
     Main_innerHTML(
         div,
-        '<i class="icon-circle live_icon strokedeline" style="color: #' + Main_ColorIndicatorLive + ';"></i>' +
+        '<i class="icon-circle live_icon strokedeline" style="color: #' +
+            Main_ColorIndicatorLive +
+            ';"></i>' +
             STR_SPACE_HTML +
-            '<i class="icon-circle live_icon strokedeline" style="color: #' + Main_ColorIndicatorHosting + ';">' +
+            '<i class="icon-circle live_icon strokedeline" style="color: #' +
+            Main_ColorIndicatorHosting +
+            ';"></i>' +
             STR_SPACE_HTML +
-            '</i><i class="icon-circle live_icon strokedeline" style="color: #' + Main_ColorIndicatorVod + ';"></i>' +
+            '<i class="icon-circle live_icon strokedeline" style="color: #' +
+            Main_ColorIndicatorVod +
+            ';"></i>' +
             STR_SPACE_HTML +
-            '</i><i class="icon-refresh live_icon strokedeline" style="color: #FFFFFF;"></i>' +
+            '<i class="icon-refresh live_icon"></i>' +
             STR_SPACE_HTML +
             text
     );
@@ -577,7 +583,7 @@ function SettingsColor_SetAnimationStyle(pos) {
             'body .navigation-enabled #dialog_hist_setting .dialog_period,' +
             'body #dialog_settings .about_dialogs,body .navigation-enabled #dialog_warning_text{background-color:' +
             surface +
-            ';color:' +
+            ' !important;color:' +
             TextColor +
             ';border-color:' +
             divider +
@@ -603,7 +609,7 @@ function SettingsColor_SetAnimationStyle(pos) {
             'body .navigation-enabled #dialog_counter .counter_class{color:' +
             textSoft +
             ';text-shadow:none;}' +
-            'body #dialog_about_text,body #welcome_dialog_text,body .navigation-filter,body .navigation-enabled #dialog_opt_text_end,' +
+            'body #dialog_about_text,body #welcome_dialog_text,body .about_close,body #dialog_color #dialog_color_text,body .navigation-filter,body .navigation-enabled #dialog_opt_text_end,' +
             'body .navigation-enabled #dialog_hist_text_end,body .remote_section_title,body .remote_keys,body .remote_close,' +
             'body .navigation-settings .settings_dialog_title,body .navigation-settings #dialog_setting_close_text,body .add_user_status,' +
             'body .navigation-settings #settings_main .settings_section,body .navigation-settings .settings_div_focus .settings_summary,' +
@@ -622,7 +628,7 @@ function SettingsColor_SetAnimationStyle(pos) {
             '"]{color:' +
             TextColor +
             ' !important;}' +
-            'body .remote_row,body #dialog_about_text .about_upstream,body .cavas_holder{border-color:' +
+            'body .remote_row,body #dialog_about_text .about_upstream,body .cavas_holder,body .navigation-settings #dialog_settings .settings_scroll_container{border-color:' +
             divider +
             ';}' +
             'body .add_user_code{background:' +

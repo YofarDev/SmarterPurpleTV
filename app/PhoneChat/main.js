@@ -935,7 +935,7 @@ SPTVPhoneChat.App = (function () {
         updateChatEmpty();
         if (rowFlushVisible) {
             if (S.nearBottom) scrollToBottom();
-            else el('pc-jump-latest').hidden = false;
+            else if (el('pc-picker').hidden) el('pc-jump-latest').hidden = false;
         }
         rowFlushVisible = false;
     }
@@ -975,16 +975,18 @@ SPTVPhoneChat.App = (function () {
     }
 
     function updateChatEmpty() {
-        var rows = el('pc-messages').children,
+        var tabs = el('pc-chat-tabs'),
+            rows = el('pc-messages').children,
             visible = false,
             i;
+        if (tabs) tabs.hidden = !S.channel;
         for (i = 0; i < rows.length; i++) {
             if (!rows[i].hidden) {
                 visible = true;
                 break;
             }
         }
-        el('pc-chat-empty').hidden = S.chatTab !== 'priority' || visible;
+        el('pc-chat-empty').hidden = !S.channel || S.chatTab !== 'priority' || visible;
     }
 
     function selectChatTab(tab) {
@@ -1636,6 +1638,7 @@ SPTVPhoneChat.App = (function () {
 
     function openPicker() {
         el('pc-picker').hidden = false;
+        el('pc-jump-latest').hidden = true;
         renderPicker(true);
     }
 
@@ -2421,12 +2424,14 @@ SPTVPhoneChat.App = (function () {
         S.channel = normalizeChannel(params.channel || '');
 
         if (!S.channel) {
+            updateChatEmpty();
             showBanner('no_channel', true, null);
             setConnection('No channel', 'bad');
             updateAccountButton();
             return;
         }
 
+        updateChatEmpty();
         el('pc-channel-name').textContent = S.channel;
 
         if (!S.originOk) {

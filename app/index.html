@@ -635,6 +635,10 @@
             .stream_thumbnail_focused_no_ani .channel_live_icon {
                 display: none;
             }
+            /* The color-picker preview cards demonstrate the status dots (no LIVE text badge there) */
+            #dialog_color .stream_thumbnail_focused_no_ani .icon-circle.live_icon {
+                display: inline-block;
+            }
 
             /* Favorite star: always in the markup so the options toggle can flip it live,
              * hosting gold so it reads as a mark next to the channel name, not a badge. */
@@ -1055,7 +1059,7 @@
                 height: 43.75%;
                 width: 100%;
                 overflow: hidden;
-                background: linear-gradient(to top, rgba(11, 10, 14, 0.88), rgba(11, 10, 14, 0));
+                background: linear-gradient(to top, rgba(11, 10, 14, 0.96) 68%, rgba(11, 10, 14, 0.72) 88%, rgba(11, 10, 14, 0));
                 transform: translateY(0);
                 transition: transform 200ms cubic-bezier(0.4, 0, 0.2, 1) 0s;
                 will-change: transform;
@@ -1356,10 +1360,15 @@
                 font-size: 95%;
                 color: #c1b8cd;
             }
-            /* The chosen type keeps the selected-tab pill while focus is in the field */
+            /* The chosen type keeps the selected-tab pill while focus is in the field, and wears the
+             * focus ring when remote focus moves onto the type buttons */
             #search_button_holder .button_search_selected {
                 background-color: #6f43bd;
                 color: #ffffff;
+            }
+            #search_button_holder .button_search_selected.button_search_focused {
+                outline: 0.12em solid #bca0ff;
+                outline-offset: 0.08em;
             }
             /* Type names match the result tabs ('Categories' is the longest), so the search
              * buttons size to their label instead of clipping at a fixed 19% */
@@ -1506,13 +1515,37 @@
                 border-top: 0.04em solid #2b2438;
             }
             #dialog_about_text .about_qr {
-                width: 15vh;
-                height: 15vh;
-                margin: 0.3em 0;
+                flex: none;
+                width: 14vh;
+                height: 14vh;
+                margin: 0;
                 vertical-align: middle;
                 image-rendering: pixelated;
                 background-color: #ffffff;
                 border-radius: 0.25em;
+            }
+            .about_donate_block {
+                margin-top: 0.7em;
+            }
+            .about_donate_row {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin-top: 0.4em;
+            }
+            .about_donate_link {
+                margin-left: 1em;
+                text-align: left;
+                font-family: 'Roboto';
+                font-size: 2.3vh;
+                word-break: break-all;
+            }
+            .about_close {
+                margin-top: 1em;
+                font-family: 'Roboto';
+                font-size: 92%;
+                color: #c1b8cd;
+                text-align: center;
             }
 
             /* Controls = 'Remote basics': one screen, two columns of key -> action rows on the
@@ -2522,6 +2555,8 @@
                 min-height: 0;
                 height: auto;
                 max-height: none;
+                border-top: 1px solid #2b2438;
+                border-bottom: 1px solid #2b2438;
             }
             .navigation-settings #dialog_settings .settings_scroll_container > div {
                 padding: 0.3em 0.25em;
@@ -2595,12 +2630,41 @@
             }
 
             .color_options {
-                font-size: 2.7vh !important;
-                position: absolute !important;
-                width: 96% !important;
-                margin-left: 2% !important;
+                font-size: 2.4vh !important;
                 position: relative !important;
-                transform: translateY(-75%) !important;
+                top: 2vh !important;
+                width: 92% !important;
+                margin-left: 4% !important;
+                padding: 1.4vh 2vw 1.6vh !important;
+                box-sizing: border-box;
+                transform: none !important;
+                background-color: #1e1b25 !important;
+                border-radius: 0.25em;
+            }
+            #dialog_color .cavas_holder {
+                height: 3.8vh;
+            }
+            #dialog_color #dialog_color_text {
+                height: auto;
+                margin: 1.1vh 2% 1.4vh;
+                font-family: 'Roboto';
+                font-size: 92%;
+                color: #c1b8cd;
+            }
+            #dialog_color .settings_div {
+                padding: 0.15em 0;
+                line-height: 1.15em;
+            }
+            #dialog_color .color_previews {
+                display: flex;
+                justify-content: center;
+                margin-top: 1.4vh;
+            }
+            #dialog_color .color_preview_slot {
+                width: 24%;
+                margin: 0 4%;
+                font-size: 2.4vh;
+                text-align: left;
             }
 
             .cavas_text_shadows,
@@ -3531,13 +3595,19 @@
             }
             .navigation-enabled #dialog_thumb_opt .hist_name,
             .navigation-enabled #dialog_hist_setting .hist_name {
-                width: 56%;
+                width: 54%;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
             }
             .navigation-enabled #dialog_thumb_opt .hist_value,
             .navigation-enabled #dialog_hist_setting .hist_value {
-                width: 32%;
+                width: 34%;
                 font-size: 62%; /* 24px at 1080p */
                 text-shadow: none;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
             }
             .navigation-enabled #dialog_opt_text_end,
             .navigation-enabled #dialog_hist_text_end {
@@ -3815,6 +3885,27 @@
             }
             .navigation-live .stream_info_live_name {
                 font-size: 105%;
+            }
+            /* Keep streamer name single-line with ellipsis so long usernames or CJK names never
+             * wrap and push the game and duration/viewer metadata off the bottom of the card. */
+            .navigation-enabled .stream_info_live_row {
+                display: flex;
+                align-items: center;
+                line-height: 1.3 !important;
+            }
+            .navigation-enabled .stream_info_live_row .stream_info_live_name {
+                flex: 1 1 auto;
+                min-width: 0;
+                width: auto !important;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .navigation-enabled .stream_info_live_row > .stream_info_live {
+                flex: 0 0 auto;
+                width: auto !important;
+                float: none !important;
+                margin-left: 0.4ch;
             }
             .navigation-live .stream_text_holder .stream_info_live {
                 font-family: 'Roboto';
@@ -4221,6 +4312,12 @@
             #scene2.player-ui-drawer-open #playsideinfo {
                 visibility: hidden;
             }
+            /* Gently recede live chat while the player bar or right-side drawer owns focus so
+             * cut-off chat text never competes with the controls at the right edge. */
+            #scene2.player-ui-active #chat_container0,
+            #scene2.player-ui-active #chat_container_name0 {
+                opacity: 0.42;
+            }
 
             /* Channel switcher (UserLiveFeed): overlay look only; card geometry is untouched
              * because the native preview places feeds in fixed slots. */
@@ -4230,11 +4327,18 @@
             #user_feed .side_panel_new_game {
                 color: #c1b8cd;
             }
+            #user_feed .feed_end_up_down {
+                transform: none;
+                vertical-align: middle;
+            }
             #user_feed .feed_end_name {
                 color: #c1b8cd;
+                transform: none;
+                vertical-align: middle;
             }
             #user_feed .feed_end_name_focus {
                 color: #f5f1fa;
+                transform: none;
             }
             #user_feed .icon_feed_refresh {
                 color: #c1b8cd;
@@ -4245,6 +4349,8 @@
             #user_feed #feed_end {
                 width: 91%;
                 margin-left: 4.5%;
+                margin-bottom: 0.45em !important;
+                padding-bottom: 0.15em;
                 overflow: hidden;
                 font-size: 83%;
                 white-space: nowrap;
@@ -4411,6 +4517,17 @@
                 content: '\00b7\00a0';
             }
             #scene_channel_panel #stream_info_game:empty + .stream_info_timers:before {
+                content: none;
+            }
+            /* When a drawer narrows the player header, put the game on its own truncated line so
+             * live time, viewers and watch time stay together without wrapping an orphan leading dot. */
+            .player-ui-drawer-open #scene_channel_panel #stream_info_game {
+                display: block;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .player-ui-drawer-open #scene_channel_panel #stream_info #stream_live_time:before {
                 content: none;
             }
             #scene_channel_panel #stream_info .partnericon_text {
@@ -4816,47 +4933,46 @@
                         </div>
                         <div id="cavas_text2" class="cavas_text class_bold"></div>
                         <div id="color_result" class="cavas_holder"></div>
-                        <div id="dialog_color_text" class="cavas_text class_bold"></div>
+                        <div id="dialog_color_text" class="cavas_text"></div>
                         <div id="dialog_color_options"></div>
-                    </div>
-                    <div class="stream_thumbnail_live_holder" style="position: absolute; width: 24%; left: 17.33%; bottom: 0; font-size: 2.75vh">
-                        <div id="color_thumb0" class="stream_thumbnail_live stream_thumbnail_focused_no_ani" style="padding-bottom: 70%">
-                            <div class="stream_thumbnail_live_img">
-                                <img
-                                    id="color_thumb0_img"
-                                    class="stream_img"
-                                    alt=""
-                                    src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=="
-                                />
-                                <div class="vod_watched" style="width: 50%"></div>
-                            </div>
-                            <div class="stream_thumbnail_live_text_holder" style="height: 2em">
-                                <div class="stream_text_holder">
-                                    <div style="line-height: 1.6ch">
-                                        <div id="color_thumb0_text" class="stream_info_live_name"></div>
+                        <div class="color_previews">
+                            <div class="stream_thumbnail_live_holder color_preview_slot">
+                                <div id="color_thumb0" class="stream_thumbnail_live stream_thumbnail_focused_no_ani" style="padding-bottom: 70%">
+                                    <div class="stream_thumbnail_live_img">
+                                        <img
+                                            id="color_thumb0_img"
+                                            class="stream_img"
+                                            alt=""
+                                            src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=="
+                                        />
+                                        <div class="vod_watched" style="width: 50%"></div>
+                                    </div>
+                                    <div class="stream_thumbnail_live_text_holder" style="height: 2em">
+                                        <div class="stream_text_holder">
+                                            <div style="line-height: 1.6ch">
+                                                <div id="color_thumb0_text" class="stream_info_live_name"></div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    </div>
-                    <div
-                        class="stream_thumbnail_live_holder"
-                        style="position: absolute; width: 24%; right: 17.33%; display: inline-block; bottom: 0; font-size: 2.75vh"
-                    >
-                        <div id="color_thumb1" class="stream_thumbnail_live stream_thumbnail_focused_test" style="padding-bottom: 70%">
-                            <div class="stream_thumbnail_live_img">
-                                <img
-                                    id="color_thumb1_img"
-                                    class="stream_img"
-                                    alt=""
-                                    src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=="
-                                />
-                                <div class="vod_watched_test" style="width: 50%"></div>
-                            </div>
-                            <div class="stream_thumbnail_live_text_holder" style="height: 2em">
-                                <div class="stream_text_holder">
-                                    <div style="line-height: 1.6ch">
-                                        <div id="color_thumb1_text" class="stream_info_live_name"></div>
+                            <div class="stream_thumbnail_live_holder color_preview_slot">
+                                <div id="color_thumb1" class="stream_thumbnail_live stream_thumbnail_focused_test" style="padding-bottom: 70%">
+                                    <div class="stream_thumbnail_live_img">
+                                        <img
+                                            id="color_thumb1_img"
+                                            class="stream_img"
+                                            alt=""
+                                            src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw=="
+                                        />
+                                        <div class="vod_watched_test" style="width: 50%"></div>
+                                    </div>
+                                    <div class="stream_thumbnail_live_text_holder" style="height: 2em">
+                                        <div class="stream_text_holder">
+                                            <div style="line-height: 1.6ch">
+                                                <div id="color_thumb1_text" class="stream_info_live_name"></div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -4958,7 +5074,7 @@
                             <div id="add_user_text_holder" class="add_user_layout hide">
                                 <div class="add_user_steps">
                                     <div id="add_user_title" class="add_user_title"></div>
-                                    <ol class="add_user_list">
+                                    <ol id="add_user_list" class="add_user_list">
                                         <li id="add_user_step1"></li>
                                         <li id="add_user_step2"></li>
                                     </ol>

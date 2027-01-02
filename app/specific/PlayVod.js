@@ -1013,7 +1013,7 @@ function PlayVod_jumpSteps(pos, signal) {
             (signal ? signal : '') +
             (PlayVod_isOn
                 ? Settings_value.vod_seek_min.values[pos] + STR_BR + (PlayVod_jumpStepsIncreaseLock ? STR_LOCKED : STR_UP_LOCKED)
-                : '1' + STR_SECONDS)
+                : '1' + STR_SECOND)
     );
 
     PlayVod_last_multiplier = signal;

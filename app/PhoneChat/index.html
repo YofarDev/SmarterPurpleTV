@@ -113,7 +113,14 @@
             </section>
 
             <footer id="pc-composer">
-                <button type="button" id="pc-emote-button" class="pc-button" aria-label="Emotes" hidden>&#9786;</button>
+                <button type="button" id="pc-emote-button" class="pc-button" aria-label="Emotes" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <circle cx="9" cy="10" r="1" fill="currentColor" stroke="none"></circle>
+                        <circle cx="15" cy="10" r="1" fill="currentColor" stroke="none"></circle>
+                        <path d="M8.5 14.5a4 4 0 0 0 7 0"></path>
+                    </svg>
+                </button>
                 <input type="text" id="pc-input" placeholder="Send a message" maxlength="480" autocomplete="off" />
                 <button type="button" id="pc-send" class="pc-button" hidden>Send</button>
             </footer>

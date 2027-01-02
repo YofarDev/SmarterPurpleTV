@@ -133,6 +133,8 @@ function AddUser_ShowCode(code, uri) {
     Main_textContent('add_user_step2', STR_ADD_USER_STEP_CODE);
     //An 8 letter code reads as two groups of four
     Main_textContent('add_user_code', code.length === 8 ? code.substr(0, 4) + ' ' + code.substr(4) : code);
+    Main_RemoveClass('add_user_list', 'hide');
+    Main_RemoveClass('add_user_code', 'hide');
     Main_textContent('add_user_text_counter', AddUser_CodeRenewed ? STR_ADD_USER_NEW_CODE : STR_ADD_USER_WAITING);
     AddUser_CodeRenewed = false;
 
@@ -166,6 +168,8 @@ function AddUser_getCodeError() {
         Main_textContent('add_user_step1', '');
         Main_textContent('add_user_step2', '');
         Main_textContent('add_user_code', '');
+        Main_AddClass('add_user_list', 'hide');
+        Main_AddClass('add_user_code', 'hide');
         Main_AddClass('add_user_qr', 'hide');
         Main_ShowElement('add_user_text_holder');
     }

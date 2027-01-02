@@ -1017,7 +1017,7 @@ function Screens_createCellLive(id, idArray, valuesArray, key, Extra_when, Extra
         image +
         '" onerror="this.onerror=null;this.src=\'' +
         ScreenObj[key].img_404 +
-        '\';" ></div><div class="stream_thumbnail_live_text_holder"><div class="stream_text_holder"><div style="line-height: 1.6ch;"><div id="' +
+        '\';" ></div><div class="stream_thumbnail_live_text_holder"><div class="stream_text_holder"><div class="stream_info_live_row" style="line-height: 1.6ch;"><div id="' +
         idArray[2] +
         id +
         '" class="stream_info_live_name" style="width:' +
@@ -2054,8 +2054,10 @@ function Screens_addrowEnd(forceScroll, key) {
 
     ScreenObj[key].addFocus(forceScroll, key);
 
-    if (key === Main_values.Main_Go && !Settings_isVisible())
-        Main_CounterDialog(ScreenObj[key].posX, ScreenObj[key].posY, ScreenObj[key].ColumnsCount, ScreenObj[key].itemsCount);
+    if (key === Main_values.Main_Go && !Settings_isVisible()) {
+        if (ScreenObj[key].emptyContent) Main_CounterDialogRst();
+        else Main_CounterDialog(ScreenObj[key].posX, ScreenObj[key].posY, ScreenObj[key].ColumnsCount, ScreenObj[key].itemsCount);
+    }
 
 }
 

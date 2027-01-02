@@ -192,31 +192,26 @@ function DefaultLang() {
     STR_GOBACK = STR_GOBACK_START;
     STR_PAYPAL =
         //QR codes are drawn locally when About opens (Main_DrawAboutQrs): no image fetched from another domain
-        '<div style="vertical-align: middle;"><div class="class_bold" style="vertical-align: middle; display: inline-block; font-size: 120%;">' +
+        '<div class="about_donate_block"><div class="class_bold" style="font-size: 112%;">' +
         STR_PAYPAL_SUMMARY +
-        STR_BR +
-        STR_SPACE_HTML +
+        '</div><div class="about_donate_row">' +
         '<canvas id="about_qr_paypal" class="about_qr" width="400" height="400" aria-hidden="true"></canvas>' +
-        '<div style="display: inline-block; color: ' +
+        '<div class="about_donate_link" style="color: ' +
         LINK_COLOR +
-        ';font-size: 2.7vh;text-align: center; font-family: Roboto;">' +
-        STR_SPACE_HTML +
-        STR_SPACE_HTML +
+        ';">' +
         DefaultMakeLink('http://tiny.cc/donatetofgl27') +
-        STR_SPACE_HTML +
         '</div></div></div>';
 
     STR_BITCOIN =
-        '<div style="vertical-align: middle;"><div class="class_bold" style="vertical-align: middle; display: inline-block; font-size: 120%;">' +
+        '<div class="about_donate_block"><div class="class_bold" style="font-size: 112%;">' +
         STR_BITCOIN_SUMMARY +
-        STR_BR +
-        STR_SPACE_HTML +
-        '<div style="display: inline-block; color: ' +
+        '</div><div class="about_donate_row">' +
+        '<canvas id="about_qr_bitcoin" class="about_qr" width="400" height="400" aria-hidden="true"></canvas>' +
+        '<div class="about_donate_link" style="color: ' +
         LINK_COLOR +
-        ';font-size: 2.7vh;text-align: center; font-family: Roboto;">' +
+        ';">' +
         STR_BITCOIN_WALLET +
-        STR_SPACE_HTML +
-        '</div><canvas id="about_qr_bitcoin" class="about_qr" width="400" height="400" aria-hidden="true"></canvas></div></div>';
+        '</div></div></div>';
 
     STR_PIX =
         '<div style="vertical-align: middle;"><div class="class_bold" style="vertical-align: middle; display: inline-block; font-size: 120%;">' +
@@ -463,7 +458,7 @@ function DefaultLang() {
         STR_ABOUT_INFO_1 +
         STR_BR +
         STR_ABOUT_INFO_2 +
-        (Main_IsOn_OSInterface ? '' : STR_BR + STR_RED_DIV + STR_ABOUT_INFO_2_SOURCE + '</div>') +
+        (Main_IsOn_OSInterface ? '' : STR_BR + STR_RED_DIV + STR_ABOUT_INFO_2_SOURCE + '</div>' + STR_BR) +
         STR_CONTACT +
         STR_BR +
         STR_DIV_TITLE +
@@ -499,8 +494,7 @@ function DefaultLang() {
         STR_PAYPAL +
         STR_BITCOIN +
         '</div>' +
-        STR_BR +
-        STR_DIV_TITLE +
+        '<div class="about_close">' +
         STR_CLOSE_THIS +
         '</div></div>';
 
