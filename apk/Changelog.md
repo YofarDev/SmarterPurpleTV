@@ -12,6 +12,12 @@ The app has a building update check function, so whenever there is a update a re
 January 2 2027 (3.0.413)
 ==============
 
+* Fixed: Block ads recognizes more ad formats and ignores expired ad markers that could delay live playback
+* Fixed: Block ads gives a recovering stream time to finish checking video qualities and keeps trying other sessions when Twitch refuses one
+
+January 2 2027 (3.0.413)
+==============
+
 * New: Back button on home screen setting under Settings, General (Open sidebar, Show exit dialog, or Exit immediately; #77)
 
 January 2 2027 (3.0.413)

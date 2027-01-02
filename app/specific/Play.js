@@ -858,8 +858,41 @@ var Play_AdBlockReloadSuppressUntil = 0;
 //its pending probes before they can interrupt the new picture.
 var Play_AdRecheck = null;
 function Play_AdRecheckStop() {
-    if (Play_AdRecheck) Main_clearTimeout(Play_AdRecheck.timer);
+    if (Play_AdRecheck) {
+        Main_clearTimeout(Play_AdRecheck.timer);
+        Main_clearTimeout(Play_AdRecheck.reloadTimer);
+    }
     Play_AdRecheck = null;
+}
+
+//Release a pending reload when the last candidate expires or a probe times out.
+//Natural playback recovery and channel changes cancel it via Play_AdRecheckStop.
+function Play_AdRecheckExhausted(watch) {
+    if (!PlayHLS_AdRecheckActive(watch)) return;
+    Play_AdRecheckStop();
+    if (watch.reloadTimer) Play_AdBlockReload();
+}
+
+//A native reload would discard a backup between its first clean poll and the
+//confirmation across qualities. Give that check one bounded chance to finish.
+function Play_AdDeferReload(watch) {
+    if (!watch || !Play_AdHeld[0] || !PlayHLS_AdRecheckActive(watch)) return false;
+    if (watch.reloadTimer) return true;
+
+    var now = new Date().getTime();
+    function confirming(candidate) {
+        return !candidate.failed && candidate.expires > now && typeof candidate.sequence === 'number';
+    }
+
+    var pending = Object.keys(watch.pending);
+    var found = watch.candidates.some(confirming);
+    for (var i = 0; !found && i < pending.length; i++) found = confirming(watch.pending[pending[i]].candidate);
+    if (!found) return false;
+
+    watch.reloadTimer = Main_setTimeout(function () {
+        Play_AdRecheckExhausted(watch);
+    }, 10000);
+    return true;
 }
 
 //Ad hold state per player position (see Play_AdHoldChanged) and when the last hold ended
@@ -894,11 +927,15 @@ function Play_AdBlockReload() {
     }
 
     if ((!Play_data.playlist || Play_data.playlist === Play_AdBlockReloadLastPlaylist) && now - Play_AdBlockReloadLast <= 15000) return;
+    if (Play_AdDeferReload(Play_AdRecheck)) return;
 
     //A previous ad break is long over, start from the first session again
     if (now - Play_AdBlockReloadLast > 180000) Play_AdBlockReloadRound = 0;
 
     var ladder = PlayHLS_AdLadder();
+    if (PlayHLS_AnonRefusedChannel(Play_data.data[6], now)) {
+        while (PlayHLS_AdSessionAnon(ladder[Play_AdBlockReloadRound])) Play_AdBlockReloadRound++;
+    }
 
     if (Play_AdBlockReloadRound >= ladder.length) {
         Play_AdBlockReloadRound = 0;

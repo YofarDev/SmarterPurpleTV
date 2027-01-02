@@ -101,9 +101,8 @@ var PlayHLS_MasterCacheFail = {};
 //whether that request was signed-out
 var PlayHLS_PlayerTypeByCheck = {};
 var PlayHLS_AnonByCheck = {};
-//Channels whose signed-out session Twitch refused to hand out (subscriber only streams), with
-//the time: their signed-out rungs are skipped for a while
-var PlayHLS_AnonRefused = {};
+//Track distinct refused player types since the last successful signed-out master per channel.
+var PlayHLS_AnonRefused = Object.create(null);
 var PlayHLS_AnonRefusedMs = 300000;
 //Resolve-only prewarm (PlayHLS_Prewarm): per-channel gate so sweeping focus across the feed
 //does not mint a token per card; an entry is prewarmed at most once per interval
@@ -135,29 +134,32 @@ function PlayHLS_TrimByCheck() {
     }
 }
 
-//Whether [channel]'s signed-out session was refused recently
 function PlayHLS_AnonRefusedChannel(channel, now) {
-    var refusedAt = PlayHLS_AnonRefused[channel];
+    var key = String(channel).toLowerCase();
+    var record = PlayHLS_AnonRefused[key];
+    if (!record) return false;
+    if (now - record.at < PlayHLS_AnonRefusedMs) return record.types.length >= 3;
 
-    if (refusedAt === undefined) return false;
-
-    if (now - refusedAt >= PlayHLS_AnonRefusedMs) {
-        delete PlayHLS_AnonRefused[channel];
-        return false;
-    }
-
-    return true;
+    delete PlayHLS_AnonRefused[key];
+    return false;
 }
 
-function PlayHLS_AnonRefuse(channel, now) {
-    var refusedKeys = Object.keys(PlayHLS_AnonRefused);
-
-    while (refusedKeys.length > PlayHLS_CacheMax) {
-        delete PlayHLS_AnonRefused[refusedKeys.shift()];
-        refusedKeys = Object.keys(PlayHLS_AnonRefused);
+function PlayHLS_AnonRefuse(channel, type, now) {
+    var key = String(channel).toLowerCase();
+    if (PlayHLS_AnonRefusedChannel(key, now)) return;
+    var record = PlayHLS_AnonRefused[key];
+    if (!record) {
+        var keys = Object.keys(PlayHLS_AnonRefused);
+        if (keys.length >= PlayHLS_CacheMax) delete PlayHLS_AnonRefused[keys[0]];
+        record = PlayHLS_AnonRefused[key] = {at: now, types: []};
     }
 
-    PlayHLS_AnonRefused[channel] = now;
+    if (record.types.indexOf(type) !== -1) return;
+    record.types.push(type);
+    if (record.types.length === 3) {
+        record.at = now;
+        PlayHLS_AdLog('three signed-out player types refused for ' + key + ', using signed-in sessions');
+    }
 }
 
 //A fresh cached master for [Channel_or_VOD_Id] at [playerType], or null; also honors the
@@ -407,18 +409,18 @@ function PlayHLS_GetTokenResult(result, checkResult, check_1, check_2, check_3, 
         CheckId_x = check_5;
 
     var response = Main_SafeJsonParse(result, null);
+    var obj = response && response.status === 200 && Main_SafeJsonParse(response.responseText, null);
+    var token = obj && obj.data && obj.data[isLive ? Play_live_token_prop : Play_vod_token_prop];
+    if (token && token.value && token.signature) {
+        PlayHLS_PlayListUrl(isLive, Channel_or_VOD_Id, checkResult, CheckId_x, callBackSuccess, token.value, token.signature, useProxy);
+        return;
+    }
 
-    if (response && response.status === 200) {
-        var obj = Main_SafeJsonParse(response.responseText, null);
-
-        if (obj && obj.data && obj.data[isLive ? Play_live_token_prop : Play_vod_token_prop]) {
-            var tokenObj = obj.data[isLive ? Play_live_token_prop : Play_vod_token_prop];
-            var Token = tokenObj.value;
-            var Sig = tokenObj.signature;
-
-            PlayHLS_PlayListUrl(isLive, Channel_or_VOD_Id, checkResult, CheckId_x, callBackSuccess, Token, Sig, useProxy);
-            return;
-        }
+    //A valid response without a token can be specific to this player type. Don't count
+    //GraphQL service errors as evidence that the channel requires a login.
+    if (isLive && !useProxy && response && (response.status === 403 || obj)) {
+        var refused = response.status === 403 || (obj.data && !token && (!obj.errors || !obj.errors.length));
+        if (PlayHLS_AdRungFailed(checkResult, Channel_or_VOD_Id, CheckId_x, callBackSuccess, refused)) return;
     }
 
     //When a preroll retry fails to get a token, fall back to the original playlist instead
@@ -549,9 +551,8 @@ function PlayHLS_PlayListUrlResult(result, checkResult, check_1, check_2, check_
             return;
         }
 
-        //A signed-out session Twitch refuses (a subscriber only stream) is one rung that failed,
-        //not a failed load: the ladder goes on with its next session
-        if (isLive && !useProxy && response.status === 403 && PlayHLS_AnonRungRefused(checkResult, Channel_or_VOD_Id, CheckId_y, CheckId_x, callBackSuccess)) {
+        //A refusal can be specific to the current backup.
+        if (isLive && !useProxy && response.status === 403 && PlayHLS_AdRungFailed(checkResult, Channel_or_VOD_Id, CheckId_x, callBackSuccess, true)) {
             return;
         }
 
@@ -559,11 +560,6 @@ function PlayHLS_PlayListUrlResult(result, checkResult, check_1, check_2, check_
         //of surfacing an error
         if (isLive && PlayHLS_AdRetryFinishOriginal(checkResult, CheckId_x, CheckId_y, callBackSuccess)) {
             return;
-        }
-
-        if (isLive && PlayHLS_AdKeepsCurrent(checkResult) && response.status === 403 && PlayHLS_AnonByCheck[CheckId_y]) {
-            //Refused signed-out: the next rounds skip those sessions, as in PlayHLS_AnonRungRefused
-            PlayHLS_AnonRefuse(String(Channel_or_VOD_Id).toLowerCase(), new Date().getTime());
         }
 
         if (isLive && PlayHLS_AdReloadFailed(checkResult)) return;
@@ -575,6 +571,7 @@ function PlayHLS_PlayListUrlResult(result, checkResult, check_1, check_2, check_
         });
     } else {
         if (isLive && !useProxy && Channel_or_VOD_Id) {
+            if (PlayHLS_AnonByCheck[CheckId_y]) delete PlayHLS_AnonRefused[String(Channel_or_VOD_Id).toLowerCase()];
             //Cache every live master under the session that minted it, so repeat opens
             //and ladder rounds can skip the token mint within the TTL
             PlayHLS_CachePut(
@@ -703,6 +700,31 @@ function PlayHLS_AdProbeNext(state, checkResult, check_1, check_3, check_5, call
     );
 }
 
+//After a reload Twitch can list old ads without a return-to-live marker. Only compare
+//playlist dates, never the TV's clock. A later segment's date cannot prove the first
+//one was live. Every stitched range needs its own explicit start and duration.
+function PlayHLS_AdMarkersExpired(lines) {
+    var first = NaN;
+    var end = 0;
+    var seenSegment = false;
+
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].trim();
+        if (line.indexOf('#EXTINF:') === 0) seenSegment = true;
+        else if (!seenSegment && line.indexOf('#EXT-X-PROGRAM-DATE-TIME:') === 0) {
+            first = Date.parse(line.substring(line.indexOf(':') + 1).trim());
+            if (!isFinite(first)) return false;
+        } else if (line.indexOf('#EXT-X-DATERANGE:') === 0 && Main_A_includes_B(line, 'twitch-stitched-ad')) {
+            var start = /[,:]START-DATE="([^"]+)"/.exec(line);
+            var duration = /[,:]DURATION=(\d+(?:\.\d+)?)(?:,|$)/.exec(line);
+            if (!start || !duration || Number(duration[1]) <= 0) return false;
+            end = Math.max(end, Date.parse(start[1]) + Number(duration[1]) * 1000);
+        }
+    }
+
+    return end > 0 && end <= first;
+}
+
 //Whether the ads of a media playlist are over: Twitch keeps a finished ad and its markers at the
 //head of the playlist for about 30 seconds while live content queues up behind it. The apk filter
 //strips them, so the session is as good as an ad free one once enough live segments follow
@@ -716,6 +738,7 @@ function PlayHLS_AdIsOver(playlist, recheck) {
     //A backup that has aged out all ad markers may have no source marker at all.
     var afterLiveMarker = recheck && !Main_A_includes_B(playlist, 'stitched') && !Main_A_includes_B(playlist, 'Amazon|');
     var liveSegments = 0;
+    var allLive = true;
     var waitingForUri = false;
 
     for (var i = 0; i < lines.length; i++) {
@@ -732,11 +755,11 @@ function PlayHLS_AdIsOver(playlist, recheck) {
             }
         } else if (line.indexOf('#EXTINF') === 0) {
             if (waitingForUri) return false;
-            if (afterLiveMarker && line.substring(line.indexOf(',') + 1).trim() === 'live') {
-                //Count only complete segments when deciding to interrupt the held player.
-                if (recheck) waitingForUri = true;
-                else liveSegments++;
-            } else liveSegments = 0;
+            if (line.substring(line.indexOf(',') + 1).trim() === 'live') waitingForUri = true;
+            else {
+                allLive = false;
+                liveSegments = 0;
+            }
         } else if (waitingForUri && line && line.charAt(0) !== '#') {
             if (Main_A_includes_B(line, 'stitched-ad')) return false;
             waitingForUri = false;
@@ -745,6 +768,7 @@ function PlayHLS_AdIsOver(playlist, recheck) {
     }
 
     if (waitingForUri || liveSegments < 2) return false;
+    if (!afterLiveMarker && (!allLive || !PlayHLS_AdMarkersExpired(lines))) return false;
 
     return liveSegments >= 4 || PlayHLS_AdApkNumber() >= 411 || !PlayHLS_AdApkHasShield() || Settings_Obj_default('ad_shield') !== 1;
 }
@@ -770,15 +794,14 @@ function PlayHLS_AdProbeResult(result, checkResult, check_1, check_2, check_3, c
     try {
         var response = JSON.parse(result);
 
-        //'#EXT-X-CUE-OUT' is the SCTE-35 bracket some edge nodes emit without the
-        //'stitched' DATERANGE, so a pure-SCTE pod must still count as ads
+        //Match AdPlaylistFilter's two SCTE brackets and EXTINF provider|creative
+        //labels (DCM, FAS, etc.) even when the stitched range has disappeared.
         status = response.status;
         hasAds =
             live &&
             status === 200 &&
-            (Main_A_includes_B(response.responseText, 'stitched') ||
-                Main_A_includes_B(response.responseText, 'Amazon|') ||
-                Main_A_includes_B(response.responseText, '#EXT-X-CUE-OUT')) &&
+            (/stitched|Amazon\||#EXT-X-(?:CUE|SCTE35)-OUT/.test(response.responseText) ||
+                /^[ \t]*#EXTINF:[^,\r\n]*,[ \t]*(?:Amazon|(?!live)[^|\s][^|\r\n]*\|)/m.test(response.responseText)) &&
             !PlayHLS_AdIsOver(response.responseText);
     } catch (error) {
         hasAds = false;
@@ -939,7 +962,7 @@ function PlayHLS_AdRecheckPoll(watch) {
     }
 
     if (!watch.queue.length) {
-        Play_AdRecheckStop();
+        Play_AdRecheckExhausted(watch);
         return;
     }
 
@@ -962,7 +985,7 @@ function PlayHLS_AdRecheckSend(watch) {
 
     var pending = Object.keys(watch.pending).length;
     if (!pending && !watch.candidates.length) {
-        Play_AdRecheckStop();
+        Play_AdRecheckExhausted(watch);
         return;
     }
 
@@ -1125,18 +1148,23 @@ function PlayHLS_AdLadderNext(state, checkResult, check_3, check_5, callBackSucc
     return true;
 }
 
-//The usher refused the signed-out session of a ladder rung (a subscriber only stream): the
-//channel's signed-out rungs are skipped for a while and the ladder goes on with its next
-//session. False when this answer is not such a rung (the caller handles the failure)
-function PlayHLS_AnonRungRefused(checkResult, Channel_or_VOD_Id, CheckId_y, CheckId_x, callBackSuccess) {
+//A refused backup should only cost one attempt. The first request of an escape round
+//can fail before a master was probed, in which case the current player is the fallback.
+function PlayHLS_AdRungFailed(checkResult, channel, CheckId_x, callBackSuccess, refused) {
     var state = PlayHLS_AdRetryStates[checkResult];
+    var type = PlayHLS_SessionTypeByCheck(checkResult);
 
-    if (!state || !PlayHLS_AnonByCheck[CheckId_y]) return false;
+    if (!state) {
+        if (!PlayHLS_AdKeepsCurrent(checkResult) || String(checkResult) === String(PlayHLS_AdRestoreLoadId) || type === 'site') return false;
+        state = PlayHLS_AdRetryStates[checkResult] = {attempt: 0};
+    }
 
-    PlayHLS_AnonRefuse(String(Channel_or_VOD_Id).toLowerCase(), new Date().getTime());
-    PlayHLS_AdLog('the signed-out session of ' + Channel_or_VOD_Id + ' was refused, trying the next session');
+    if (refused && PlayHLS_AdSessionAnon(type)) PlayHLS_AnonRefuse(channel, type, new Date().getTime());
+    if (!state.tried) state.tried = {};
+    state.tried[type] = true;
+    PlayHLS_AdLog('no usable ' + type + ' session for ' + channel + ', trying the next session');
 
-    if (!PlayHLS_AdLadderNext(state, checkResult, Channel_or_VOD_Id, CheckId_x, callBackSuccess)) {
+    if (!PlayHLS_AdLadderNext(state, checkResult, channel, CheckId_x, callBackSuccess)) {
         PlayHLS_AdLadderExhausted(state, checkResult, CheckId_x, callBackSuccess);
     }
 
@@ -1253,7 +1281,7 @@ function PlayHLS_AdLog(message) {
 function PlayHLS_AdRetryFinishOriginal(checkResult, CheckId_x, CheckId_y, callBackSuccess) {
     var state = PlayHLS_AdRetryStates[checkResult];
 
-    if (!state || !state.original) return false;
+    if (!state) return false;
 
     //The original playlist of a reload had ads (that is why it retried), keep the current
     //playback instead
@@ -1264,6 +1292,7 @@ function PlayHLS_AdRetryFinishOriginal(checkResult, CheckId_x, CheckId_y, callBa
     }
 
     delete PlayHLS_AdRetryStates[checkResult];
+    if (!state.original) return false;
 
     PlayHLS_AdRetryFinish(state.original, CheckId_x, CheckId_y, callBackSuccess, state.originalType);
     PlayHLS_AdArmRecheck(state, checkResult);

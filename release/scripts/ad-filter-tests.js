@@ -424,12 +424,16 @@ function startMainProbe(s, result) {
     checkEqual(r.kept, 1, 'a failed restore keeps the current playback');
     checkEqual(r.timeouts.length, 1, 'a failed restore is scheduled again');
 
-    //Refused signed-out: remembered for the next rounds
+    //A refusal on the first request of an escape still tries the other sessions
     const a = makeSandbox();
+    a.hasToken = true;
     a.Play_loadData(false, true);
     a.PlayHLS_AnonByCheck[1000] = true;
+    a.PlayHLS_PlayerTypeByCheck[1000] = 'popout';
     playlist(a, 1000, 403);
-    checkEqual(a.PlayHLS_AnonRefusedChannel('chan', Date.now()), true, 'a refused signed-out session is remembered');
+    checkEqual(a.PlayHLS_AnonRefusedChannel('chan', Date.now()), false, 'one type cannot suppress the others');
+    checkEqual(a.PlayHLS_SessionTypeByCheck(1000), 'anon-site', 'continue within the same round');
+    checkEqual(a.kept, 0, 'the round still has alternatives');
 
     //A token request slower than the next round answers for a load that was replaced
     const late = makeSandbox();
@@ -496,6 +500,46 @@ function startMainProbe(s, result) {
     const args = p.lastCall.args;
     p[args[5]](JSON.stringify({status: 200, responseText: '#EXTM3U\n' + ended + segment('live', 2)}), ...args.slice(6, 13));
     checkEqual(p.finished, one, 'a session whose ad is over is handed to playback');
+})();
+
+//A rebuilt player can get a live window with only historical stitched ranges.
+//Exercise both the initial probe and the stricter held-session confirmation.
+(function () {
+    const s = makeSandbox();
+    s.Main_IsOn_OSInterface = true;
+    s.Main_IsOn_OSInterfaceVersion = '3.0.413';
+    const masterOne = JSON.stringify({status: 200, responseText: '#EXTM3U\nhttps://host/one.m3u8\n'});
+    const header = '#EXTM3U\n#EXT-X-MEDIA-SEQUENCE:500\n';
+    const range = (start, duration) =>
+        '#EXT-X-DATERANGE:ID="stitched-ad-' + start + '",CLASS="twitch-stitched-ad",START-DATE="2026-12-16T00:' + start +
+        'Z",DURATION=' + duration + '\n';
+    const first = '#EXT-X-PROGRAM-DATE-TIME:2026-12-16T00:10:00.000Z\n';
+    const segment = '#EXTINF:2.000,live\nhttps://host/live.ts\n';
+    const live = first + segment.repeat(3);
+    const old = range('09:00.000', 30.241) + range('09:30.241', 15.241);
+    const check = (body, clean, label) => {
+        const p = makeSandbox();
+        p.PlayHLS_AdCheckOrRetry(masterOne, 'id', '1', 'chan', null, 'testCallback');
+        const args = p.lastCall.args;
+        p[args[5]](JSON.stringify({status: 200, responseText: header + body}), ...args.slice(6, 13));
+        checkEqual(p.finished === masterOne, clean, 'initial check: ' + label);
+        checkEqual(s.PlayHLS_AdLiveSequence(header + body), clean ? 500 : null, 'backup check: ' + label);
+    };
+    check(old + live, true, 'all ads ended before the first segment');
+    check(range('09:45.000', 15) + live, true, 'the first segment starts exactly at ad end');
+    check(old + range('10:06.000', 30) + live, false, 'future ad after stale markers');
+    check(range('09:45.000', 15.001) + old + live, false, 'an earlier range overlaps by a millisecond');
+    check(old + range('10:06.000', 30).replace(',DURATION=', ',PLANNED-DURATION=') + live, false, 'missing actual duration');
+    check(old + range('invalid', 30) + live, false, 'invalid start');
+    check(old + segment + live, false, 'a date for the second segment cannot stand in for the first');
+    check(old + segment.repeat(3), false, 'no program date');
+    check(old + live + '#EXTINF:2,live\n', false, 'incomplete segment');
+    check(old + first + '#EXTINF:2,DCM|a\nad.ts\n' + segment.repeat(3), false, 'an actual ad remains in the window');
+    check(live.replace(/live.ts/g, 'live.ts?flag=x|y'), true, 'a pipe in the URL is not an ad label');
+    for (const label of ['DCM|a', 'FAS|b', 'Amazon', 'Other|c']) {
+        check(live + '#EXTINF:2.0, ' + label + '\nad.ts\n', false, 'label alone ' + label);
+    }
+    check(live + '#EXT-X-SCTE35-OUT:30\n#EXTINF:2,\nad.ts\n', false, 'SCTE35 without other signals');
 })();
 
 //A pure SCTE-35 pod (CUE-OUT bracket without any 'stitched' DATERANGE) counts as ads: the
@@ -679,7 +723,7 @@ function runMainLadder(s, ladderAds) {
 
 /* Play.js escape requests: rounds, the post break afterglow, the per open reset. */
 const playSource = fs.readFileSync('app/specific/Play.js', 'utf8');
-const sessionHelperSource = ['PlayHLS_AdSessionAnon', 'PlayHLS_AdSessionPlayerType', 'PlayHLS_AdLadder']
+const sessionHelperSource = ['PlayHLS_AdSessionAnon', 'PlayHLS_AdSessionPlayerType', 'PlayHLS_AdLadder', 'PlayHLS_AnonRefusedChannel']
     .map((name) => new RegExp('function ' + name + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}').exec(source)[0])
     .join('\n');
 function makePlaySandbox() {
@@ -732,6 +776,8 @@ function makePlaySandbox() {
         if (p.timers[id - 1]) p.timers[id - 1].live = false;
     };
     vm.createContext(p);
+    p.PlayHLS_AnonRefused = Object.create(null);
+    p.PlayHLS_AnonRefusedMs = 300000;
     vm.runInContext(sessionHelperSource, p);
     vm.runInContext(playSource.slice(playSource.indexOf('var Play_AdBlockReloadLast'), playSource.indexOf('function Play_loadDataResult(')), p);
     return p;
@@ -1073,47 +1119,69 @@ const userHeaders = '[]';
     checkEqual(s.loads.length, 0, 'no restore reload once back on the signed-in session');
 })();
 
-//Twitch refusing the signed-out session of a rung (a subscriber only stream) is one failed
-//rung: the ladder goes on, and skips the channel's signed-out rungs for a while
+function tokenReply(s, status, body) {
+    const args = s.lastCall.args;
+    assert.strictEqual(args[5], 'PlayHLS_GetTokenResult');
+    s[args[5]](JSON.stringify({status, responseText: JSON.stringify(body)}), ...args.slice(6, 13));
+}
+
+function refuseMaster(s) {
+    s.PlayHLS_PlayListUrlResult(JSON.stringify({status: 403, responseText: ''}), 'chk', '1', '0', 'chan', '0', '9', 'testCallback');
+}
+
+//A channel needs three distinct signed-out refusals, either from the token or master.
 (function () {
     const s = makeSandbox();
     s.hasToken = true;
     startProbe(s);
     respondProbe(s, true);
-    checkEqual(s.PlayHLS_SessionTypeByCheck('chk'), 'anon-popout', 'the pending rung is the first signed-out rung');
-    checkEqual(s.PlayHLS_AnonRungRefused('chk', 'chan', 'chk', '9', 'testCallback'), true, 'the refusal is handled by the ladder');
-    checkEqual(String(s.lastCall.args[2]).indexOf('"playerType":"embed"') !== -1, true, "the channel's other signed-out rungs are skipped at once");
+    refuseMaster(s);
+    checkEqual(s.PlayHLS_SessionTypeByCheck('chk'), 'anon-site', 'an isolated 403 skips only popout');
+    tokenReply(s, 200, {data: {streamPlaybackAccessToken: null}});
+    checkEqual(s.PlayHLS_SessionTypeByCheck('chk'), 'anon-mobile_web', 'missing token continues to the third type');
+    checkEqual(s.PlayHLS_AnonRefusedChannel('chan', Date.now()), false, 'two refusals allow another attempt');
+    tokenReply(s, 403, {});
+    checkEqual(s.PlayHLS_SessionTypeByCheck('chk'), 'embed', 'three refusals fall back to signed in');
     checkEqual(s.lastCall.args[4], userHeaders, 'signed in again');
-    checkEqual(
-        s.logs.some((line) => line.indexOf('the signed-out session of chan was refused') !== -1),
-        true,
-        'the refusal is logged'
-    );
-    checkEqual(s.PlayHLS_AnonRefusedChannel('chan', Date.now()), true, 'the channel is remembered');
+    checkEqual(s.finished, undefined, 'no error reaches playback');
+    checkEqual(s.PlayHLS_AnonRefusedChannel('CHAN', Date.now()), true, 'the channel is remembered');
     checkEqual(s.PlayHLS_AnonRefusedChannel('other', Date.now()), false, 'only that channel');
+    tokenReply(s, 200, {data: {streamPlaybackAccessToken: null}});
+    checkEqual(s.PlayHLS_SessionTypeByCheck('chk'), 'popout', 'a missing signed-in backup token also continues');
+    checkEqual(s.PlayHLS_AnonRefusedChannel('chan', Date.now() + 300000), false, 'suppression expires');
+})();
+
+(function () {
+    const s = makeSandbox();
+    s.hasToken = true;
+    for (let i = 0; i < 3; i++) s.PlayHLS_AnonRefuse('chan', 'anon-popout', Date.now());
+    checkEqual(s.PlayHLS_AnonRefusedChannel('chan', Date.now()), false, 'repeating the same refusal never blocks a channel');
+    s.PlayHLS_AnonRefuse('chan', 'anon-site', Date.now());
+    s.PlayHLS_AnonByCheck.chk = true;
+    s.PlayHLS_PlayListUrlResult(masterResult, 'chk', '1', '0', 'chan', '0', '9', 'testCallback');
+    s.PlayHLS_AnonRefuse('chan', 'anon-mobile_web', Date.now());
+    checkEqual(s.PlayHLS_AnonRefusedChannel('chan', Date.now()), false, 'a successful anonymous master resets the streak');
+
+    for (const status of [429, 503, 200]) {
+        const r = makeSandbox();
+        r.hasToken = true;
+        startProbe(r);
+        respondProbe(r, true);
+        tokenReply(r, status, {errors: [{message: 'rate limited'}]});
+        checkEqual(Object.keys(r.PlayHLS_AnonRefused).length, 0, 'service errors are not login refusals ' + status);
+    }
 })();
 
 //The refusal arrives through the playlist result handler, and ends the ladder properly when
 //no session is left: a new open then holds the full quality session like after any other
 //exhausted ladder
 (function () {
-    const s = makeSandbox();
-    s.hasToken = true;
-    s.Main_IsOn_OSInterface = true;
-    s.Main_IsOn_OSInterfaceVersion = '3.0.407';
-    s.PlayHLS_AdRetryStates['chk'] = {original: masterResult, attempt: 0, current: masterResult};
-    s.PlayHLS_AnonByCheck['chk'] = true;
-    s.PlayHLS_PlayerTypeByCheck['chk'] = 'site';
-    s.PlayHLS_PlayListUrlResult(JSON.stringify({status: 403, responseText: ''}), 'chk', '1', '0', 'chan', '0', '9', 'testCallback');
-    checkEqual(String(s.lastCall.args[2]).indexOf('"playerType":"embed"') !== -1, true, 'the ladder goes on with the signed-in sessions');
-    checkEqual(s.lastCall.args[4], userHeaders, 'signed in');
-    checkEqual(s.finished, undefined, 'no error reaches playback');
-
     const last = makeSandbox();
     last.hasToken = true;
     last.Main_IsOn_OSInterface = true;
     last.Main_IsOn_OSInterfaceVersion = '3.0.407';
-    last.PlayHLS_AnonRefuse('chan', Date.now());
+    last.PlayHLS_AnonRefuse('chan', 'anon-popout', Date.now());
+    last.PlayHLS_AnonRefuse('chan', 'anon-mobile_web', Date.now());
     last.PlayHLS_AdRetryStates['chk'] = {
         original: masterResult,
         attempt: 0,
@@ -1129,10 +1197,6 @@ const userHeaders = '[]';
     plain.PlayHLS_PlayListUrlResult(JSON.stringify({status: 403, responseText: ''}), 'chk', '1', '0', 'chan', '0', '9', 'testCallback');
     checkEqual(JSON.parse(plain.finished).status, 403, 'a refusal outside a ladder is the error it was');
     checkEqual(plain.PlayHLS_AnonRefusedChannel('chan', Date.now()), false, 'and remembers nothing');
-
-    const old = makeSandbox();
-    old.PlayHLS_AnonRefuse('chan', Date.now() - old.PlayHLS_AnonRefusedMs);
-    checkEqual(old.PlayHLS_AnonRefusedChannel('chan', Date.now()), false, 'a refusal is forgotten after 5 minutes');
 })();
 
 //Play.js: the escape rounds walk the same ladder, a round on a signed-out session asks for a
@@ -1348,6 +1412,65 @@ for (const cancel of [
     s.Settings_Obj_default = () => 1;
     checkEqual(s.PlayHLS_AdLiveSequence(live), null, 'honor the longer startup window with Buffer through ads');
     checkEqual(s.PlayHLS_AdLiveSequence(live + segment.repeat(2)), 0, 'enough live segments to restart with the buffer');
+})();
+
+//A native reload is due exactly while the backup is between clean polls.
+function confirmingPlayer() {
+    const s = heldPlayer();
+    const [backup, ...others] = s.probes();
+    replyHeld(s, backup, 10);
+    for (const call of others) replyHeld(s, call, ad);
+    s.Play_AdBlockReloadLast -= 16000;
+    return s;
+}
+
+(function () {
+    const s = confirmingPlayer();
+    s.Play_AdBlockReload();
+    s.Play_AdBlockReload();
+    checkEqual(s.loads.length, 0, 'pending confirmation survives native requests');
+    checkEqual([...s.timers.values()].filter(ms => ms === 10000).length, 1, 'one fixed deadline');
+    s.tick();
+    for (const call of s.probes()) replyHeld(s, call, call.url.includes('embed') ? 11 : ad);
+    for (const call of s.probes()) replyHeld(s, call, 12);
+    checkEqual(s.switches.join(), 'embed', 'confirmed session wins');
+    checkEqual(s.timers.size, 0, 'success cancels the deferred reload');
+
+    const t = confirmingPlayer();
+    t.tick();
+    t.Play_AdBlockReload();
+    checkEqual(t.loads.length, 0, 'also wait for an in-flight confirmation');
+    const pending = t.probes();
+    t.tick(10000);
+    checkEqual(t.loads.length, 1, 'a stalled check permits a fresh search');
+    for (const call of pending) replyHeld(t, call, 15);
+    checkEqual(t.switches.length, 0, 'superseded replies cannot interrupt playback');
+
+    const lost = confirmingPlayer();
+    lost.tick();
+    lost.Play_AdBlockReload();
+    lost.tick(7000);
+    checkEqual(lost.loads.length, 1, 'a lost probe releases the deferred request as soon as the candidates run out');
+    checkEqual(lost.timers.size, 0, 'exhaustion cancels the later deadline');
+
+    const u = confirmingPlayer();
+    u.Play_AdBlockReload();
+    u.Play_AdHoldChanged(0, false);
+    checkEqual(u.timers.size, 0, 'natural recovery cancels the deadline');
+
+    const v = confirmingPlayer();
+    v.Play_AdBlockReload();
+    v.Play_data.data[6] = 'other';
+    v.tick(10000);
+    checkEqual(v.loads.length, 0, 'a deferred reload cannot follow a channel change');
+
+    const w = heldPlayer({signedIn: true});
+    for (const type of ['anon-popout', 'anon-site', 'anon-mobile_web']) w.PlayHLS_AnonRefuse('chan', type, Date.now());
+    w.Play_AdBlockReloadLast -= 16000;
+    w.Play_AdBlockReload();
+    checkEqual(w.loads.length, 1, 'no confirmed candidate, reload now');
+    checkEqual(w.PlayHLS_AdRetryAnon, false, 'a new escape round also respects the refusal');
+    checkEqual(JSON.parse(w.PlayHLS_AdRetryToken).variables.playerType, 'embed', 'begin with the first signed-in alternative');
 })();
 
 console.log(passed + ' ad probe checks passed');

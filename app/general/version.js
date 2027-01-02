@@ -24,8 +24,15 @@ var version = {
     publishVersionCode: 413, //Always update (+1 to current value) Main_version_java after update publishVersionCode or a major update of the apk is released
     ApkUrl: 'https://github.com/YofarDev/SmarterPurpleTV/releases/download/413/SmarterPurpleTV_3_0_413.apk',
     WebVersion: 'January 2 2027',
-    WebTag: 834, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
+    WebTag: 835, //Always update (+1 to current value) Main_version_web after update Main_minversion or a major update of the web part of the app
     changelog: [
+        {
+            title: 'January 2 2027 (Web 835 / APK 413)',
+            changes: [
+                'Fixed: Block ads recognizes more ad formats and ignores expired ad markers that could delay live playback',
+                'Fixed: Block ads gives a recovering stream time to finish checking video qualities and keeps trying other sessions when Twitch refuses one'
+            ]
+        },
         {
             title: 'January 2 2027 (Web 834 / APK 413)',
             changes: [
